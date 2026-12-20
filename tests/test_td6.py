@@ -59,6 +59,31 @@ def test_element_flag_round_trip():
     assert back == el
 
 
+def test_element_round_trip_preserves_every_flag_byte():
+    for flags in range(256):
+        assert td6._encode_element(td6._decode_element(0x04, flags)) == bytes([0x04, flags])
+
+
+def test_file_round_trip_preserves_uninterpreted_track_flags(tmp_path):
+    # Add opaque flags to a real fixture's track bytes without interpreting them.
+    original = bytearray(rle.decompress(_load_fixture_compressed()))
+    first_flag = td6.IDX_TRACK_DATA + 1
+    for i, flag in enumerate((0x08, 0x10, 0x20, 0x38)):
+        original[first_flag + 2 * i] |= flag
+
+    ride = td6.decode(rle.compress(bytes(original)))
+    path = tmp_path / "round-trip.td6"
+    td6.save(ride, path)
+    assert rle.decompress(path.read_bytes()[:-4]) == bytes(original)
+
+
+def test_known_flag_edit_keeps_uninterpreted_bits():
+    element = td6._decode_element(0x04, 0x3D)
+    element.chain_lift = True
+    element.colour_scheme = 1
+    assert td6._encode_element(element) == bytes([0x04, 0xBB])
+
+
 def test_entrances_are_parsed():
     ride = td6.decode(_load_fixture_compressed())
     assert len(ride.entrances) == 2

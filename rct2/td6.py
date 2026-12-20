@@ -73,6 +73,7 @@ BIT_INVERTED = 6
 BIT_CABLE_LIFT = 0
 COLOUR_SCHEME_SHIFT = 1
 COLOUR_SCHEME_MASK = 0b11
+UNINTERPRETED_ELEMENT_FLAGS_MASK = 0b00111000  # bits 3–5; preserve without interpreting
 
 TERMINATOR = 0xFF
 
@@ -84,6 +85,7 @@ class TrackElement:
     inverted: bool
     colour_scheme: int
     cable_lift: bool
+    uninterpreted_flags: int = 0  # stored in their original bit positions
 
 
 @dataclass
@@ -200,11 +202,12 @@ def _decode_element(seg: int, flags: int) -> TrackElement:
         inverted=bool(flags >> BIT_INVERTED & 1),
         colour_scheme=flags >> COLOUR_SCHEME_SHIFT & COLOUR_SCHEME_MASK,
         cable_lift=bool(flags >> BIT_CABLE_LIFT & 1),
+        uninterpreted_flags=flags & UNINTERPRETED_ELEMENT_FLAGS_MASK,
     )
 
 
 def _encode_element(el: TrackElement) -> bytes:
-    flags = 0
+    flags = el.uninterpreted_flags & UNINTERPRETED_ELEMENT_FLAGS_MASK
     if el.chain_lift:
         flags |= 1 << BIT_CHAIN_LIFT
     if el.inverted:
