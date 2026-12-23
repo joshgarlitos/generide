@@ -4,6 +4,14 @@ A running record of decisions, surprises, and things I learned building this. Ne
 
 ---
 
+## 2026-12-23 — Repeated the fitted vs ported rating comparison after calibration
+
+On main at `c3f7db3`, a five-paired-seed replication of #72 (flat GA, population 40, 120 generations) produced 5/5 construction-valid, simulated-completing rides in both arms. Mean ported excitement was 0.446 (fitted) vs 0.594 (ported), with both medians 0.49. One ported winner passed the 370 m length threshold; none of the fitted winners did. Neither model produced an 8-unit drop. The earlier seed list is unavailable, and these results reflect both the length correction and later drag/other changes, so they do not isolate length calibration. No game scoring was performed. Keep the fitted default for now; repeat on the part-based production search with more seeds and common game scoring before changing it.
+
+[Full reproducible comparison and raw results](benchmarks/2026-12-23-rating-comparison/README.md).
+
+---
+
 ## 2026-10-25: The simulator let trains coast for free, and the oracle was running a different train
 
 An evolved ride (seed 123, 120 pieces) that `physics.simulate` called complete stalled in my park, in the last third of the track. The cause was the speed model. It took the same small amount of speed off at every speed, about 0.07 m/s². The game takes `velocity / 4096` plus `velocity² / total train mass` off every tick (OpenRCT2 v0.5.3, `Vehicle.TrackMotion.cpp`). At 18 m/s that is 0.41 m/s² for the two-car train the file exports. So the old model charged six times too little at speed, and the search lengthened the ride with about 100 coasting pieces after its one real drop, because length earns rating points and coasting looked free.

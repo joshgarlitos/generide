@@ -425,7 +425,13 @@ class PhysicsFitness:
     is unresolved; the obvious explanation, that the thresholds flatten the
     landscape, is measurably false, since ported excitement across random
     tracks has a wider spread than the fitted model's. See docs/devlog.md
-    (2026-08-08).
+    (2026-08-08). A 2026-12-23 five-paired-seed replication after length
+    and drag calibration found the same median ported excitement (0.49)
+    in both arms, with a higher mean for the ported scorer (0.594 vs 0.446).
+    Neither arm cleared the drop-height requirement. The small flat-genome
+    sample and absence of in-game scoring do not justify changing the
+    default; a paired part-based search comparison remains open (#72).
+    See the devlog and archived benchmark for reproducibility.
     """
 
     def __init__(

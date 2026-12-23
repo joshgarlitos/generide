@@ -1,0 +1,13 @@
+HEAD: c3f7db3364ab3bcdbeeb3f81dd95f774a8a7b322
+ported seed=2: playable=True, E=0.49, length=226.6m, elapsed=44.4s
+ported seed=1: playable=True, E=0.99, length=260.4m, elapsed=51.2s
+fitted seed=1: playable=True, E=0.49, length=285.1m, elapsed=59.4s
+fitted seed=2: playable=True, E=0.51, length=288.2m, elapsed=62.1s
+fitted seed=3: playable=True, E=0.49, length=195.3m, elapsed=62.6s
+ported seed=3: playable=True, E=0.49, length=218.6m, elapsed=88.7s
+ported seed=4: playable=True, E=0.49, length=235.9m, elapsed=101.4s
+fitted seed=4: playable=True, E=0.25, length=345.9m, elapsed=105.2s
+fitted seed=5: playable=True, E=0.49, length=287.7m, elapsed=106.0s
+ported seed=5: playable=True, E=0.51, length=377.6m, elapsed=112.2s
+fitted playable 5 /5 mean_drop 2.4 mean_mph 17.346447489493034 mean_basic_req 0.8 mean_all_req 1.8 length_clear 0 mean_length 280.45516419930385 mean_E 0.446 median_E 0.49
+ported playable 5 /5 mean_drop 2.4 mean_mph 17.162801269303824 mean_basic_req 1 mean_all_req 2.2 length_clear 1 mean_length 263.81737933613846 mean_E 0.594 median_E 0.49
