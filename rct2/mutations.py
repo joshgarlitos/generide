@@ -18,6 +18,7 @@ from rct2.construction import (
     SLOPE_TRANSITIONS,
     bank_closing_path,
     bank_state_at,
+    block_brake_issues,
     build_hill,
     build_station,
     elevation_at,
@@ -369,7 +370,11 @@ def mutate(
 
         # Try to repair if not closed
         repaired = repair_circuit(result, rng)
-        if repaired is not None and is_closed_circuit(Position(), repaired):
+        if (
+            repaired is not None
+            and is_closed_circuit(Position(), repaired)
+            and not block_brake_issues(repaired)
+        ):
             return repaired
 
     return segments  # Return original if all mutations fail
@@ -534,6 +539,12 @@ def crossover(
     child1 = parent1[:point1] + parent2[point2:]
     child2 = parent2[:point2] + parent1[point1:]
 
+    # A splice can put two existing brakes together or move the lift ahead
+    # of a brake. Reject that child rather than silently replace its brakes.
+    if block_brake_issues(child1):
+        child1 = parent1.copy()
+    if block_brake_issues(child2):
+        child2 = parent2.copy()
     return child1, child2
 
 
@@ -898,6 +909,7 @@ def mutate_parts(
             repaired is not None
             and is_closed_circuit(Position(), repaired)
             and _stays_above_ground(repaired)
+            and not block_brake_issues(repaired)
         ):
             tail = repaired[len(flat_before):]
             return result + _group_runs(tail) if tail else result
@@ -943,4 +955,8 @@ def crossover_parts(
             point2 = rng.randint(FIRST_FREE_INDEX, hill2)
     child1 = parts1[:point1] + parts2[point2:]
     child2 = parts2[:point2] + parts1[point1:]
+    if block_brake_issues(flatten_parts(child1)):
+        child1 = [part.copy() for part in parts1]
+    if block_brake_issues(flatten_parts(child2)):
+        child2 = [part.copy() for part in parts2]
     return child1, child2

@@ -33,7 +33,7 @@ from rct2.coasting import (
     coast,
     segment_length,
 )
-from rct2.geometry import Position, ValidationIssue, ValidationResult, validate_track
+from rct2.geometry import Position, ValidationIssue, ValidationResult, is_closed_circuit, validate_track
 from rct2.segments import SEGMENTS
 
 
@@ -97,6 +97,7 @@ STATION_SEGMENTS = {0x01, 0x02, 0x03}
 BEGIN_STATION = 0x02
 END_STATION = 0x01
 MIDDLE_STATION = 0x03
+BLOCK_BRAKE = 0xD8
 
 # A platform is BEGIN, then middle pieces, then END. Two tiles is the shortest
 # the format expresses, but it is degenerate: the game reserves station
@@ -401,6 +402,46 @@ def default_lift_indices(segments: list[int]) -> set[int]:
     return set(range(first_hill[0], first_hill[1]))
 
 
+def block_brake_issues(
+    segments: list[int], lift_indices: Optional[Set[int]] = None,
+) -> list[ValidationIssue]:
+    """Reject predecessor pieces forbidden in block-sectioned operation.
+
+    Generide exports the Mine Train template's block-sectioned mode (34).
+    OpenRCT2 calls RideCheckBlockBrakes only in block-sectioned modes:
+    https://github.com/OpenRCT2/OpenRCT2/blob/c612ba8d7b553d73a06e63378368c52dc0709274/src/openrct2/ride/Ride.cpp#L2500-L2545
+    It rejects a block brake immediately after an end station, another block
+    brake, or a chain-lift piece (except curved lifts, not in our segment set).
+    Ordinary brakes (0x63) are not block brakes. Only the supported straight
+    block brake is modeled here; this isn't a rule for other operating modes.
+    """
+    if BLOCK_BRAKE not in segments:
+        return []
+    resolved = default_lift_indices(segments) if lift_indices is None else lift_indices
+    issues = []
+    for index, segment in enumerate(segments):
+        if segment != BLOCK_BRAKE:
+            continue
+        if index == 0 and not is_closed_circuit(Position(), segments):
+            continue
+        previous_index = (index - 1) % len(segments)
+        previous = segments[previous_index]
+        if previous == END_STATION:
+            reason = "an end station"
+        elif previous == BLOCK_BRAKE:
+            reason = "another block brake"
+        elif previous_index in resolved:
+            reason = "a chain-lift piece"
+        else:
+            continue
+        issues.append(ValidationIssue(
+            "block_brake_transition",
+            f"segment {index} (block brake) directly follows {reason} "
+            f"at segment {previous_index}",
+        ))
+    return issues
+
+
 def check_first_hill_has_lift(segments: list[int], lift_indices: set[int]) -> bool:
     first_hill = find_first_hill(segments)
     if first_hill is None:
@@ -547,6 +588,7 @@ def validate_construction(
     issues = list(geometry.issues)
     issues.extend(_slope_issues(segments))
     issues.extend(_bank_issues(segments))
+    issues.extend(block_brake_issues(segments, resolved))
     if not check_first_hill_has_lift(segments, resolved):
         issues.append(ValidationIssue("missing_chain_lift", "the first uphill section has no chain lift"))
     issues.extend(_lift_steepness_issues(segments, resolved))

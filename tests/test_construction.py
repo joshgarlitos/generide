@@ -360,3 +360,47 @@ class TestLiftSteepness:
             if SEGMENTS[seg].elevation_delta < 0
         ]
         assert any(seg in {0x0B, 0x0D, 0x0E} for seg in dropping)
+
+
+def test_consecutive_block_brakes_are_invalid_on_closed_circuit():
+    segments = create_simple_circuit()
+    segments[8:10] = [0xD8, 0xD8]
+    result = validate_construction(segments)
+    assert result.geometry.valid
+    assert not result.valid
+    issue = next(issue for issue in result.issues if issue.code == "block_brake_transition")
+    assert "segment 9" in issue.message
+    assert not Individual(segments).is_valid()
+
+
+@pytest.mark.parametrize("pieces", [
+    [0xD8, 0x00, 0xD8],
+    [0x63, 0xD8, 0x63],
+    [0x63, 0x63, 0xD8],
+])
+def test_legal_brake_sequences_stay_valid(pieces):
+    segments = create_simple_circuit()
+    segments[8:11] = pieces
+    assert validate_construction(segments).valid
+
+
+def test_block_brake_directly_after_station_is_invalid():
+    result = validate_construction(build_station() + [0xD8, 0x00])
+    assert result.count("block_brake_transition") == 1
+
+
+def test_block_brake_after_lift_depends_on_chain_flag():
+    segments = build_station() + [0x06, 0x04, 0x09, 0xD8]
+    assert validate_construction(segments).count("block_brake_transition") == 1
+    assert validate_construction(
+        segments, lift_indices={6, 7}
+    ).count("block_brake_transition") == 0
+
+
+def test_block_brakes_across_closed_circuit_seam_are_invalid():
+    segments = create_simple_circuit()
+    segments[8:10] = [0xD8, 0xD8]
+    segments = segments[9:] + segments[:9]
+    result = validate_construction(segments)
+    assert result.geometry.valid
+    assert result.count("block_brake_transition") == 1

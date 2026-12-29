@@ -793,3 +793,37 @@ class TestPinnedHill:
         shifted = [parts[0], list(TURN_RIGHT)] + parts[1:]
         result = ensure_hill_parts(shifted, random.Random(1), free_hill=False)
         assert hill_height(result[HILL_INDEX]) > 0
+
+
+@pytest.mark.parametrize("part_based,mutation_seed,crossover_seed", [
+    (False, 40, 4),
+    (True, 74, 18),
+])
+def test_mutation_and_crossover_preserve_separation_of_existing_block_brakes(
+    part_based, mutation_seed, crossover_seed,
+):
+    # Deletion, swapping or splicing can join two brakes even though the
+    # generator no longer adds brake pieces itself (issue #35).
+    segments = create_hill_circuit() if part_based else create_simple_circuit()
+    start = next(i for i in range(len(segments) - 2)
+                 if segments[i:i + 3] == [0x00] * 3)
+    segments[start:start + 3] = [0xD8, 0x00, 0xD8]
+    if part_based:
+        parts = segments_to_parts(segments)
+        mutated = flatten_parts(mutate_parts(parts, random.Random(mutation_seed), rate=0.3))
+        children = [flatten_parts(child) for child in
+                    crossover_parts(parts, parts, random.Random(crossover_seed))]
+    else:
+        mutated = mutate(segments, random.Random(mutation_seed), rate=0.3)
+        children = crossover(segments, segments, random.Random(crossover_seed))
+    for candidate in [mutated, *children]:
+        assert not any(a == b == 0xD8 for a, b in zip(candidate, candidate[1:]))
+
+
+def test_generation_does_not_reintroduce_brakes_before_physics_support():
+    assert 0xD8 not in SIMPLE_SEGMENTS
+    assert 0x63 not in SIMPLE_SEGMENTS
+    rng = random.Random(32)
+    for _ in range(100):
+        assert 0xD8 not in generate_random_track(rng)
+        assert 0xD8 not in flatten_parts(generate_random_track_parts(rng))
