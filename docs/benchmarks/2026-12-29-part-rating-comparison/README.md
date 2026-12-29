@@ -2,13 +2,13 @@
 
 Related: #72. Tested the pre-fix main baseline `c3f7db3364ab3bcdbeeb3f81dd95f774a8a7b322` (PR #83), independently of the later block-brake PR #84.
 
-**Decision: retain the fitted default in `PhysicsFitness`.** The current part-based search produced construction-valid, simulated-completing tracks with all five modeled rating requirements met in every run. Changing the search objective to the ported model did not improve reliability or common-model excitement. The fitted arm had the slightly higher common-model median and won 17 of 25 pairs; the difference was small and uncertain. The port remains the common evaluation model, not game ground truth.
+**Simulation-stage decision: retain the fitted default in `PhysicsFitness`.** The later [actual OpenRCT2 validation](game-validation.md) changes the recommendation: ported is the stronger candidate for preventing bad rides; no production default is changed by this research PR. The current part-based search produced construction-valid, simulated-completing tracks with all five modeled rating requirements met in every run. Changing the search objective to the ported model did not improve reliability or common-model excitement. The fitted arm had the slightly higher common-model median and won 17 of 25 pairs; the difference was small and uncertain. The port remains the common evaluation model, not game ground truth.
 
 ## Method
 
 25 paired seeds (1–25), 120 generations, population 40, two elites retained, 30×30 footprint, identical part-based GA using `create_hill_circuit()`, default mutation and free-hill settings. Only `PhysicsFitness(ported_ratings=...)` changes. Each arm consumed exactly 4,600 counted fitness evaluations (40 initial + 120 × 38 new offspring), 230,000 total. Both arms use the existing benchmark `evaluate_result` construction/completion gate and the same ported final rating. The earlier five-seed flat-genome comparison did not use this hill-preserving search path; this is a different search design, not an isolated estimate of the length fix or hill improvement.
 
-The smoke run (one seed per arm, five generations) completed 230 evaluations per arm. The full run was checkpointed after each completed arm and resumed from 16 saved rows following an execution interruption. Python 3.12.16, standard library and pinned repo only. No game oracle or game placement was run.
+The smoke run (one seed per arm, five generations) completed 230 evaluations per arm. The full run was checkpointed after each completed arm and resumed from 16 saved rows following an execution interruption. Python 3.12.16, standard library and pinned repo only. No game oracle or game placement was run in this simulation phase.
 
 ## Results
 
@@ -25,7 +25,7 @@ Ported minus fitted: mean paired E difference −0.0424, median −0.07; 8 wins 
 
 ## Verification and next step
 
-All 50 archived tracks were independently rescored through `evaluate_result` at the pinned base; every field matched the stored output exactly, including the common ratings and completion gate. The known lateral-g gap (#41), omitted scenery/proximity/vehicle effects, and train configuration difference between the oracle and exported ride still limit the result. Before changing the default, compare selected paired winners in OpenRCT2 (for example seeds 2, 9, 11 and 20, which include gains, losses and a small difference) with actual exported train settings. Compare playability, excitement, intensity and nausea. Do not claim game ratings until measured.
+All 50 archived tracks were independently rescored through `evaluate_result` at the pinned base; every field matched the stored output exactly, including the common ratings and completion gate. The known lateral-g gap (#41), omitted scenery/proximity/vehicle effects, and train configuration difference between the oracle and exported ride still limit the result. The later [actual game validation](game-validation.md) rates 49/50 archived candidates with verified exported ride settings; ported reduced extreme intensity and low-excitement failures. Ordinary TD6 import and placement still require verification.
 
 ## Reproduce
 
