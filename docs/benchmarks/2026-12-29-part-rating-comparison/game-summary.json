@@ -1,0 +1,74 @@
+{
+  "attempts": 52,
+  "unique": 50,
+  "pairs": 24,
+  "ported_wins": 13,
+  "fitted_wins": 10,
+  "ties": 1,
+  "paired_E_mean_gain": 0.8995833333333334,
+  "paired_E_median_gain": 0.050000000000000266,
+  "paired_E_mean_bootstrap_95": [
+    0.29250000000000015,
+    1.5641666666666667
+  ],
+  "paired_I_median_gain": -2.64,
+  "paired_N_median_gain": -1.7599999999999998,
+  "failed": [
+    {
+      "method": "fitted",
+      "seed": 22,
+      "detail": "entrance_exit_station_0",
+      "status": "placement_failed"
+    }
+  ],
+  "groups": {
+    "fitted": {
+      "rated": 24,
+      "metrics": {
+        "excitement": {
+          "mean": 4.275833333333333,
+          "median": 5.125,
+          "mean_absolute_error": 1.3345833333333332
+        },
+        "intensity": {
+          "mean": 10.097916666666666,
+          "median": 9.355,
+          "mean_absolute_error": 3.689583333333333
+        },
+        "nausea": {
+          "mean": 6.839166666666666,
+          "median": 6.32,
+          "mean_absolute_error": 2.8754166666666667
+        }
+      },
+      "intensity_gt9": 19,
+      "nausea_gt7": 6,
+      "excitement_lt2": 6,
+      "mean_lateral_g": 2.90125
+    },
+    "ported": {
+      "rated": 25,
+      "metrics": {
+        "excitement": {
+          "mean": 5.168,
+          "median": 5.12,
+          "mean_absolute_error": 0.7232000000000001
+        },
+        "intensity": {
+          "mean": 7.2192,
+          "median": 6.66,
+          "mean_absolute_error": 1.2336
+        },
+        "nausea": {
+          "mean": 4.9568,
+          "median": 4.53,
+          "mean_absolute_error": 1.1736
+        }
+      },
+      "intensity_gt9": 5,
+      "nausea_gt7": 0,
+      "excitement_lt2": 0,
+      "mean_lateral_g": 2.4488
+    }
+  }
+}
