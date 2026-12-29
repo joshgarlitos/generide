@@ -419,13 +419,18 @@ class PhysicsFitness:
     ratings.
 
     It defaults to False because being the better predictor did not make it
-    the better search target. Over five seeds at 120 generations the two
-    produced statistically indistinguishable rides, with the ported model
-    marginally lower on drop height, speed, and its own excitement score. Why
-    is unresolved; the obvious explanation, that the thresholds flatten the
-    landscape, is measurably false, since ported excitement across random
-    tracks has a wider spread than the fitted model's. See docs/devlog.md
-    (2026-08-08).
+    a demonstrably better search target. At the 2026-12-29 pinned baseline,
+    25 paired seeds of the part-based GA (120 generations, population 40)
+    yielded 25/25 construction-valid, simulated-completing tracks meeting
+    all five modeled rating requirements in each arm. Common ported median
+    excitement was 4.44 fitted vs 4.40 ported; fitted won 17 of 25 pairs.
+    The mean paired difference (ported minus fitted) was -0.042, with a
+    descriptive paired bootstrap interval spanning zero. Actual game
+    ratings were not measured. Keep the fitted default pending game evidence.
+    Why the predictor is not a better search target remains unresolved.
+    Earlier random-track comparisons showed a wider spread in ported
+    excitement, not a flatter landscape. See docs/devlog.md (2026-08-08)
+    and docs/benchmarks/2026-12-29-part-rating-comparison/README.md.
     """
 
     def __init__(
