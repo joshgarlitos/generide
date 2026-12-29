@@ -418,19 +418,17 @@ class PhysicsFitness:
     generide builds because it applies the requirement thresholds that divide
     ratings.
 
-    It defaults to False because being the better predictor did not make it
-    a demonstrably better search target. At the 2026-12-29 pinned baseline,
-    25 paired seeds of the part-based GA (120 generations, population 40)
-    yielded 25/25 construction-valid, simulated-completing tracks meeting
-    all five modeled rating requirements in each arm. Common ported median
-    excitement was 4.44 fitted vs 4.40 ported; fitted won 17 of 25 pairs.
-    The mean paired difference (ported minus fitted) was -0.042, with a
-    descriptive paired bootstrap interval spanning zero. Actual game
-    ratings were not measured. Keep the fitted default pending game evidence.
-    Why the predictor is not a better search target remains unresolved.
-    Earlier random-track comparisons showed a wider spread in ported
-    excitement, not a flatter landscape. See docs/devlog.md (2026-08-08)
-    and docs/benchmarks/2026-12-29-part-rating-comparison/README.md.
+    The default remains False pending an explicit release decision. At the
+    2026-12-29 pinned baseline, each search scorer produced 25/25 simulated-
+    completing tracks meeting all five modeled requirements. The common ported
+    rating model slightly favored the fitted search (median 4.44 vs 4.40).
+    Independent OpenRCT2 0.5.3 validation with verified exported settings
+    rated 24 fitted / 25 ported designs; mean actual excitement was 4.28 vs
+    5.17, and actual intensity exceeded 9 for 19/24 vs 5/25. Median actual
+    excitement was comparable. Ported is the leading candidate to reduce bad
+    rides; ordinary TD6 placement and the unresolved entrance/exit failure
+    require follow-up. See docs/benchmarks/2026-12-29-part-rating-comparison/
+    game-validation.md; do not mistake common-model scores for game ratings.
     """
 
     def __init__(
