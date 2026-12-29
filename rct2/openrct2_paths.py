@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
 from rct2 import oracle, runrecord, td6
-from rct2.calibration_log import _measurements_to_dict
+from rct2.calibration_log import _measurements_to_dict, observed_profile
 
 TRACK_DIR_ENV = "GENERIDE_TRACK_DIR"
 NAME_MAX = 60
@@ -254,6 +254,8 @@ def check_message(check: Dict[str, Any]) -> str:
             "The game ran out of time before the test lap finished, so it gave "
             "no ratings. The ride may be very long, or the game may have hung."
         )
+    if status == "configuration_failed":
+        return "The game did not confirm the requested ride settings, so no rating was accepted."
     if status == "placement_failed":
         piece = re.match(r"piece_(\d+)", detail)
         where = f" at piece {int(piece.group(1)) + 1}" if piece else ""
@@ -268,7 +270,12 @@ def _exported_track(run_id: str):
     ride = td6.load(runrecord.run_dir(run_id) / runrecord.BEST_TD6)
     segments = [e.segment_type for e in ride.elements]
     lifts = {i for i, e in enumerate(ride.elements) if e.chain_lift}
-    return segments, lifts
+    return segments, lifts, {
+        "operating_mode": ride.operating_mode,
+        "lift_hill_speed": ride.circuits_and_lift_speed & 0x1f,
+        "num_trains": ride.num_trains,
+        "cars_per_train": ride.cars_per_train,
+    }
 
 
 def run_check(
@@ -284,8 +291,8 @@ def run_check(
     scorer = scorer or oracle.score_track
     with _check_lock:
         try:
-            segments, lifts = _exported_track(run_id)
-            result = scorer(segments, lift_indices=lifts)
+            segments, lifts, profile = _exported_track(run_id)
+            result = scorer(segments, lift_indices=lifts, **profile)
             measurements = getattr(result, "measurements", None)
             check: Dict[str, Any] = {
                 "status": result.status,
@@ -295,6 +302,7 @@ def run_check(
                 "detail": result.detail,
                 "stalled_at_index": result.stalled_at_index,
                 "stalled_at_type": result.stalled_at_type,
+                "observed_profile": observed_profile(result),
                 "measurements": (
                     _measurements_to_dict(measurements) if measurements is not None else None
                 ),

@@ -40,6 +40,10 @@ DEFAULT_PARK = Path.home() / "Library/Application Support/OpenRCT2/save/Forest F
 RATING_SCALE = 100
 
 MINE_TRAIN_RIDE_TYPE = 17
+# Match the exported Mine Train template: continuous circuit block-sectioned
+# mode, lift speed 5. The game need not choose these defaults for a new ride.
+DEFAULT_OPERATING_MODE = 34
+DEFAULT_LIFT_HILL_SPEED = 5
 # Manic Miner's dat_data identifies its vehicle as "AMT1", which OpenRCT2's
 # legacy object-name mapping (src/openrct2/park/Legacy.cpp) resolves to
 # rct2.ride.amt1 -- not the generic rct1 mine train object this used to
@@ -145,15 +149,18 @@ class OracleResult:
     excitement: Optional[float]
     intensity: Optional[float]
     nausea: Optional[float]
-    status: str  # "rated" | "stalled" | "timeout" | "placement_failed"
+    status: str  # "rated" | "stalled" | "timeout" | "placement_failed" | "configuration_failed"
     detail: str = ""
     # Where a stalled train stopped, so a failure names a piece rather than
     # just reporting that nothing happened.
     stalled_at_index: Optional[int] = None
     stalled_at_type: Optional[int] = None
     measurements: Optional[RideMeasurements] = None
-    num_trains: int = 1
-    cars_per_train: int = 2
+    # Observed game state, never the requested settings when readback is absent.
+    num_trains: Optional[int] = None
+    cars_per_train: Optional[int] = None
+    operating_mode: Optional[int] = None
+    lift_hill_speed: Optional[int] = None
     # Only filled when score_track is asked for a trace.
     trace: tuple[TraceSample, ...] = ()
 
@@ -211,6 +218,8 @@ def _build_plugin_source(
     cars_per_train: int = 2,
     trace_every_ticks: Optional[int] = None,
     from_track_design: bool = True,
+    operating_mode: int = DEFAULT_OPERATING_MODE,
+    lift_hill_speed: int = DEFAULT_LIFT_HILL_SPEED,
 ) -> str:
     """Generate the JS plugin that builds one track and reports its rating.
 
@@ -283,6 +292,8 @@ registerPlugin({
         var BRAKE_SPEED = %(brake_speed)d;
         var NUM_TRAINS = %(num_trains)d;
         var CARS_PER_TRAIN = %(cars_per_train)d;
+        var OPERATING_MODE = %(operating_mode)d;
+        var LIFT_HILL_SPEED = %(lift_hill_speed)d;
         var STALL_TICKS = %(stall_ticks)d;
         var STATION_TILES = %(station_tiles)d;
         var groundZ = map.getTile(BASE_X_TILE, BASE_Y_TILE).elements[0].baseZ;
@@ -563,53 +574,42 @@ registerPlugin({
                 // completes at all, since a long train has cars still climbing
                 // while its front is already braking.
                 //
-                // Every step here is best-effort and the run continues on
-                // failure. An earlier version chained these as nested
-                // callbacks that only opened the ride once all three
-                // succeeded, and a wrong action name meant no callback ever
-                // fired, so the whole run hung silently until it timed out
-                // with no result at all. Whatever the ride ends up configured
-                // as is reported back, rather than assumed.
-                // The argument shape for ridesetvehicle is not documented
-                // anywhere we can read, and four numeric guesses all threw
-                // "Invalid action parameters". Try the plausible shapes and
-                // keep whichever the game accepts; the run continues either
-                // way, on the ride's default train setup.
+                // The action schemas require numeric enum values and colour.
+                // See OpenRCT2 RideSetVehicleAction and RideSetSettingAction
+                // (f503f57). Set car count before train count. Never proceed
+                // after an error, exception or missing callback.
                 var steps = [
-                    ['ridesetvehicle', { ride: rideId, type: 'numTrains', value: NUM_TRAINS }],
-                    ['ridesetvehicle', { ride: rideId, type: 'numCarsPerTrain', value: CARS_PER_TRAIN }],
-                    ['ridesetvehicle', { ride: rideId, type: 0, value: NUM_TRAINS }],
-                    ['ridesetvehicle', { ride: rideId, type: 1, value: CARS_PER_TRAIN }],
+                    ['ridesetsetting', { ride: rideId, setting: 0, value: OPERATING_MODE }],
+                    ['ridesetsetting', { ride: rideId, setting: 8, value: LIFT_HILL_SPEED }],
+                    ['ridesetvehicle', { ride: rideId, type: 1, value: CARS_PER_TRAIN, colour: 0 }],
+                    ['ridesetvehicle', { ride: rideId, type: 0, value: NUM_TRAINS, colour: 0 }],
                 ];
-                var i = 0;
-                var settled = false;
-                function proceed() {
-                    if (settled) { return; }
-                    settled = true;
-                    reallyOpen();
-                }
-                function nextStep() {
-                    if (i >= steps.length) { proceed(); return; }
-                    var step = steps[i++];
-                    var fired = false;
+                function nextStep(i) {
+                    if (i >= steps.length) { reallyOpen(); return; }
+                    var step = steps[i];
+                    var settled = false;
+                    function reject(detail) {
+                        if (settled) return;
+                        settled = true;
+                        fail('configuration_failed:' + step[0] + ':' + detail);
+                    }
                     try {
                         context.executeAction(step[0], step[1], function (r) {
-                            fired = true;
-                            console.log('GENERIDE_CONFIG|' + step[0] + '|type=' + step[1].type +
+                            if (settled) return;
+                            console.log('GENERIDE_CONFIG|' + step[0] + '|index=' + i +
                                         '|value=' + step[1].value + '|error=' + r.error +
                                         '|msg=' + (r.errorMessage || ''));
-                            nextStep();
+                            if (r.error !== 0) { reject(r.errorMessage || 'action_rejected'); return; }
+                            settled = true;
+                            nextStep(i + 1);
                         });
                     } catch (e) {
-                        console.log('GENERIDE_CONFIG|' + step[0] + '|threw=' + e);
-                        nextStep();
+                        reject(String(e));
                         return;
                     }
-                    // If the action name is unknown the callback may never
-                    // run. Don't let that strand the whole evaluation.
-                    context.setTimeout(function () { if (!fired) { nextStep(); } }, 500);
+                    if (!settled) context.setTimeout(function () { reject('callback_timeout'); }, 500);
                 }
-                nextStep();
+                nextStep(0);
             }
 
             function reallyOpen() {
@@ -624,8 +624,15 @@ registerPlugin({
                     for (var bc = 0; bc < allCars.length; bc++) {
                         if (allCars[bc].ride === rideId) builtCars++;
                     }
-                    console.log('GENERIDE_TRAINS|numTrains=' + (ride0.vehicles ? ride0.vehicles.length : -1) +
-                                '|carsPerTrain=' + CARS_PER_TRAIN + '|totalCars=' + builtCars);
+                    var actualTrains = ride0.vehicles ? ride0.vehicles.length : -1;
+                    console.log('GENERIDE_PROFILE|mode=' + ride0.mode + '|liftHillSpeed=' + ride0.liftHillSpeed);
+                    console.log('GENERIDE_TRAINS|numTrains=' + actualTrains +
+                                '|totalCars=' + builtCars);
+                    if (ride0.mode !== OPERATING_MODE || ride0.liftHillSpeed !== LIFT_HILL_SPEED ||
+                        actualTrains !== NUM_TRAINS || builtCars !== NUM_TRAINS * CARS_PER_TRAIN) {
+                        fail('configuration_failed:effective_profile_mismatch');
+                        return;
+                    }
                     var ticks = 0;
                     var stillTicks = 0;
                     var lastPos = '';
@@ -739,6 +746,8 @@ registerPlugin({
         "brake_speed": brake_speed,
         "num_trains": num_trains,
         "cars_per_train": cars_per_train,
+        "operating_mode": operating_mode,
+        "lift_hill_speed": lift_hill_speed,
         "stall_ticks": STALL_TICKS,
         "joint_z": json.dumps(_joint_heights(segments)),
         "station_tiles": max(1, construction.station_length(segments)),
@@ -914,36 +923,33 @@ def _parse_measurements(line: str) -> Optional[RideMeasurements]:
 
 
 _TRAINS_RE = re.compile(
-    r"GENERIDE_TRAINS\|numTrains=(?P<trains>-?\d+)\|carsPerTrain=(?P<cars>-?\d+)"
-    r"(?:\|totalCars=(?P<total>-?\d+))?"
+    r"GENERIDE_TRAINS\|numTrains=(?P<trains>-?\d+)"
+    r"(?:\|carsPerTrain=-?\d+)?\|totalCars=(?P<total>-?\d+)(?=[|'\x1b\s]|$)"
+)
+_PROFILE_RE = re.compile(
+    r"GENERIDE_PROFILE\|mode=(?P<mode>\d+)\|liftHillSpeed=(?P<speed>\d+)(?=[|'\x1b\s]|$)"
 )
 
 TICKS_PER_SECOND = 40  # measured at game speed 1, see docs/headless-oracle-spike.md
 
 
 def _parse_trains(line: str) -> Optional[tuple[int, int]]:
-    """Read back the train configuration the game actually gave the ride.
-
-    `ridesetvehicle` rejects every argument shape tried so far, so the ride
-    runs on the game's defaults and what we asked for is not what ran. The
-    plugin reads `ride.vehicles.length` back after opening, and this is where
-    that reaches the caller: a result that claimed 1 train when the game ran 3
-    would quietly corrupt any calibration built on it.
-    """
+    """Count actual built cars per train, not the requested configuration."""
     match = _TRAINS_RE.search(line)
     if match is None:
         return None
     trains = int(match.group("trains"))
-    cars = int(match.group("cars"))
-    if trains < 0 or cars < 0:  # the plugin reports -1 when it cannot read them
+    total = int(match.group("total"))
+    if trains <= 0 or total <= 0 or total % trains:
         return None
-    # `carsPerTrain` is only what the plugin asked for. The cars the game
-    # built are counted off the ride's car entities, and train mass (so the
-    # speed-squared drag) follows that count. Only an even split is believed.
-    total = match.group("total")
-    if total is not None and trains > 0 and int(total) > 0 and int(total) % trains == 0:
-        cars = int(total) // trains
-    return trains, cars
+    return trains, total // trains
+
+
+def _parse_profile(line: str) -> Optional[tuple[int, int]]:
+    match = _PROFILE_RE.search(line)
+    if match is None:
+        return None
+    return int(match.group("mode")), int(match.group("speed"))
 
 
 def _default_timeout_ticks(segments: list[int]) -> int:
@@ -995,6 +1001,8 @@ def score_track(
     binary: Optional[str] = None,
     trace_every_ticks: Optional[int] = None,
     from_track_design: bool = True,
+    operating_mode: int = DEFAULT_OPERATING_MODE,
+    lift_hill_speed: int = DEFAULT_LIFT_HILL_SPEED,
 ) -> OracleResult:
     """Build `segments` in a real, headless OpenRCT2 and run a train on it.
 
@@ -1006,7 +1014,9 @@ def score_track(
     `num_trains` and `cars_per_train` matter for whether a ride completes at
     all, not just for throughput: a long train has cars still climbing while
     its front is already braking. They default to the same 1 and 2 the rest of
-    the project uses so results stay comparable.
+    the project uses so results stay comparable. Operating mode and lift speed
+    match the default exported TD6. A rating is accepted only when all four
+    values are independently read back from the game and match the request.
 
     Installs a generated plugin into the user's real plugin folder for the
     duration of this call and removes it afterward -- there is no isolated
@@ -1035,6 +1045,7 @@ def score_track(
         lift_indices=lift_indices, brake_speed=brake_speed,
         num_trains=num_trains, cars_per_train=cars_per_train,
         trace_every_ticks=trace_every_ticks, from_track_design=from_track_design,
+        operating_mode=operating_mode, lift_hill_speed=lift_hill_speed,
     ))
 
     try:
@@ -1062,9 +1073,8 @@ def score_track(
 
     result: Optional[OracleResult] = None
     measurements: Optional[RideMeasurements] = None
-    # What the game actually gave the ride, which is not what we asked for
-    # whenever ridesetvehicle rejects our arguments -- see _parse_trains.
     actual_trains: Optional[tuple[int, int]] = None
+    actual_profile: Optional[tuple[int, int]] = None
     trace_samples: list[TraceSample] = []
     placements: dict[int, tuple[int, int, int, int]] = {}
     try:
@@ -1075,7 +1085,9 @@ def score_track(
             if "GENERIDE_STATS" in line:
                 measurements = _parse_measurements(line) or measurements
             if "GENERIDE_TRAINS" in line:
-                actual_trains = _parse_trains(line) or actual_trains
+                actual_trains = _parse_trains(line)
+            if "GENERIDE_PROFILE" in line:
+                actual_profile = _parse_profile(line)
             if trace_every_ticks:
                 if "GENERIDE_TRACE" in line:
                     sample = _parse_trace(line)
@@ -1097,17 +1109,30 @@ def score_track(
         process.wait()
         plugin_path.unlink(missing_ok=True)
 
-    ran_trains, ran_cars = actual_trains or (num_trains, cars_per_train)
-
+    ran_trains, ran_cars = actual_trains or (None, None)
+    ran_mode, ran_speed = actual_profile or (None, None)
     if result is None:
-        return OracleResult(
+        result = OracleResult(
             excitement=None, intensity=None, nausea=None,
             status="timeout", detail="no GENERIDE_RESULT line seen",
-            num_trains=ran_trains, cars_per_train=ran_cars,
         )
+    # Defense in depth: an old/different plugin or malformed log that claims
+    # a rating without the configuration readback cannot enter calibration.
+    if result.status == "rated" and (
+        actual_trains != (num_trains, cars_per_train)
+        or actual_profile != (operating_mode, lift_hill_speed)
+    ):
+        result = OracleResult(
+            excitement=None, intensity=None, nausea=None,
+            status="configuration_failed",
+            detail=f"requested {(operating_mode, lift_hill_speed, num_trains, cars_per_train)}, "
+                   f"observed {(ran_mode, ran_speed, ran_trains, ran_cars)}",
+        )
+        measurements = None
     return replace(
         result, measurements=measurements,
         num_trains=ran_trains, cars_per_train=ran_cars,
+        operating_mode=ran_mode, lift_hill_speed=ran_speed,
         trace=tuple(_assign_piece_indices(trace_samples, placements)),
     )
 

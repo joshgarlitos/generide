@@ -9,6 +9,7 @@ from rct2.oracle import (
     _parse_result,
     _parse_trace,
     _parse_trains,
+    _parse_profile,
 )
 
 
@@ -70,9 +71,9 @@ def test_the_timeout_budget_has_a_floor_for_short_tracks():
 
 
 def test_reads_back_the_train_configuration_the_game_actually_used():
-    # ridesetvehicle rejects our arguments, so the game runs its own defaults.
-    # Reporting what we asked for would corrupt any calibration built on it.
-    assert _parse_trains("'GENERIDE_TRAINS|numTrains=3|carsPerTrain=4'") == (3, 4)
+    # Only actual car entities are trustworthy, not an echoed request.
+    assert _parse_trains("'GENERIDE_TRAINS|numTrains=3|totalCars=12'") == (3, 4)
+    assert _parse_trains("'GENERIDE_TRAINS|numTrains=3|carsPerTrain=4'") is None
 
 
 def test_an_unreadable_train_configuration_is_not_a_number():
@@ -201,7 +202,7 @@ def test_cars_per_train_divides_the_cars_across_the_trains():
 def test_a_car_count_that_does_not_split_evenly_is_not_trusted():
     line = "'GENERIDE_TRAINS|numTrains=3|carsPerTrain=2|totalCars=10'"
 
-    assert _parse_trains(line) == (3, 2)
+    assert _parse_trains(line) is None
 
 
 # A saved design loaded the normal way skips the game's check that a piece
@@ -220,3 +221,77 @@ def test_the_stricter_piece_by_piece_check_can_be_asked_for():
     source = _build_plugin_source([0, 4, 4, 9], 100, 100, 2000, 20, from_track_design=False)
 
     assert "isFromTrackDesign: false" in source
+
+def test_default_game_profile_matches_export_template():
+    template = td6.load("data/sample_rides/manic_miner_test.td6")
+    assert oracle.DEFAULT_OPERATING_MODE == template.operating_mode
+    assert oracle.DEFAULT_LIFT_HILL_SPEED == template.circuits_and_lift_speed & 0x1f
+
+
+def test_action_schema_and_order_match_game():
+    source = _build_plugin_source([0, 4, 4, 9], 100, 100, 2000, 20)
+    actions = [
+        "'ridesetsetting', { ride: rideId, setting: 0, value: OPERATING_MODE }",
+        "'ridesetsetting', { ride: rideId, setting: 8, value: LIFT_HILL_SPEED }",
+        "'ridesetvehicle', { ride: rideId, type: 1, value: CARS_PER_TRAIN, colour: 0 }",
+        "'ridesetvehicle', { ride: rideId, type: 0, value: NUM_TRAINS, colour: 0 }",
+    ]
+    offsets = [source.index(action) for action in actions]
+    assert offsets == sorted(offsets)
+    assert "configuration_failed:effective_profile_mismatch" in source
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("'GENERIDE_PROFILE|mode=34|liftHillSpeed=5'", (34, 5)),
+    ("'GENERIDE_PROFILE|mode=34|liftHillSpeed=undefined'", None),
+    ("'GENERIDE_PROFILE|mode=34|liftHillSpeed=5.5'", None),
+])
+def test_profile_parses_effective_mode_and_speed(line, expected):
+    assert _parse_profile(line) == expected
+
+
+class _GameProcess:
+    def __init__(self, lines):
+        self.stdout = iter(lines)
+    def kill(self):
+        pass
+    def wait(self):
+        pass
+
+
+@pytest.mark.parametrize("mode,speed,trains,total,expected", [
+    (34, 5, 1, 2, "rated"),
+    (34, 5, 3, 12, "configuration_failed"),
+    (34, 5, 1, 7, "configuration_failed"),
+    (0, 5, 1, 2, "configuration_failed"),
+    (34, 4, 1, 2, "configuration_failed"),
+    (None, None, 1, 2, "configuration_failed"),
+    (34, 5, None, None, "configuration_failed"),
+    (34, 5, 3, 10, "configuration_failed"),
+])
+def test_score_track_rejects_unverified_or_wrong_game_profile(
+    mode, speed, trains, total, expected, monkeypatch
+):
+    lines = []
+    if mode is not None:
+        lines.append(f"GENERIDE_PROFILE|mode={mode}|liftHillSpeed={speed}")
+    if trains is not None:
+        lines.append(f"GENERIDE_TRAINS|numTrains={trains}|totalCars={total}")
+    lines += ["GENERIDE_STATS|maxSpeed=42", "GENERIDE_RESULT|status=rated|E=652|I=498|N=310"]
+    monkeypatch.setattr(oracle.subprocess, "Popen", lambda *a, **kw: _GameProcess(lines))
+    result = oracle.score_track([2, 1], timeout_ticks=2000)
+    assert result.status == expected
+    if expected == "rated":
+        assert result.excitement == 6.52
+        assert result.measurements.max_speed == 42
+        assert (result.operating_mode, result.lift_hill_speed, result.num_trains, result.cars_per_train) == (34, 5, 1, 2)
+    else:
+        assert (result.excitement, result.intensity, result.nausea, result.measurements) == (None, None, None, None)
+
+
+def test_configuration_failure_has_no_requested_settings_disguised_as_readback(monkeypatch):
+    lines = ["GENERIDE_RESULT|status=configuration_failed:ridesetvehicle:action_rejected"]
+    monkeypatch.setattr(oracle.subprocess, "Popen", lambda *a, **kw: _GameProcess(lines))
+    result = oracle.score_track([2, 1], timeout_ticks=2000)
+    assert result.status == "configuration_failed"
+    assert (result.operating_mode, result.lift_hill_speed, result.num_trains, result.cars_per_train) == (None, None, None, None)
