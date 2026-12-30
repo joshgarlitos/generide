@@ -1,0 +1,115 @@
+{
+  "submitted": 50,
+  "archive_attempts": 50,
+  "all_records": 54,
+  "complete_pairs": 25,
+  "groups": {
+    "fitted": {
+      "submitted": 25,
+      "rated": 25,
+      "metrics": {
+        "excitement": {
+          "mean": 4.3248,
+          "median": 5.13,
+          "prediction_mean_absolute_error": 1.3159999999999998,
+          "prediction_mean_signed_error": -0.16240000000000007
+        },
+        "intensity": {
+          "mean": 10.082,
+          "median": 9.36,
+          "prediction_mean_absolute_error": 3.662,
+          "prediction_mean_signed_error": 3.662
+        },
+        "nausea": {
+          "mean": 6.8312,
+          "median": 6.32,
+          "prediction_mean_absolute_error": 2.8611999999999997,
+          "prediction_mean_signed_error": 2.8611999999999997
+        }
+      },
+      "intensity_gt9": 20,
+      "excitement_lt2": 6,
+      "nausea_gt7": 6,
+      "lateral_g_residuals": {
+        "n": 25,
+        "mean": 0.253148542242429,
+        "mean_absolute": 0.253148542242429
+      }
+    },
+    "ported": {
+      "submitted": 25,
+      "rated": 25,
+      "metrics": {
+        "excitement": {
+          "mean": 5.1724,
+          "median": 5.11,
+          "prediction_mean_absolute_error": 0.7276,
+          "prediction_mean_signed_error": 0.7276
+        },
+        "intensity": {
+          "mean": 7.2192,
+          "median": 6.66,
+          "prediction_mean_absolute_error": 1.2336,
+          "prediction_mean_signed_error": 1.2336
+        },
+        "nausea": {
+          "mean": 4.9568,
+          "median": 4.53,
+          "prediction_mean_absolute_error": 1.1736,
+          "prediction_mean_signed_error": 1.1736
+        }
+      },
+      "intensity_gt9": 5,
+      "excitement_lt2": 0,
+      "nausea_gt7": 0,
+      "lateral_g_residuals": {
+        "n": 25,
+        "mean": 0.2081505448534945,
+        "mean_absolute": 0.2081505448534945
+      }
+    }
+  },
+  "paired": {
+    "excitement": {
+      "mean": 0.8476,
+      "median": 0.0,
+      "mean_bootstrap_95": [
+        0.2672,
+        1.4936
+      ],
+      "ported_higher": 12,
+      "fitted_higher": 11,
+      "ties": 2
+    },
+    "intensity": {
+      "mean": -2.8628,
+      "median": -2.73,
+      "mean_bootstrap_95": [
+        -3.996,
+        -1.7424
+      ],
+      "ported_higher": 3,
+      "fitted_higher": 22,
+      "ties": 0
+    },
+    "nausea": {
+      "mean": -1.8744,
+      "median": -1.76,
+      "mean_bootstrap_95": [
+        -2.6768,
+        -1.1316
+      ],
+      "ported_higher": 3,
+      "fitted_higher": 22,
+      "ties": 0
+    }
+  },
+  "failures": [],
+  "decision": "propose_ported",
+  "decision_checks": {
+    "complete_pairs": true,
+    "verified_rate_no_worse": true,
+    "at_least_one_tail_better_none_worse": true,
+    "paired_median_excitement_within_025": true
+  }
+}

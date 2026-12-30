@@ -4,6 +4,16 @@ A running record of decisions, surprises, and things I learned building this. Ne
 
 ---
 
+## 2026-12-30: Verify the game test, then compare the rating models
+
+The headless OpenRCT2 check was measuring the wrong train settings in some runs and could not find valid station access for one archived design. The train-setting fix in PR #86 checks the values the game actually uses. The station-access fix in draft PR #89 tries different station tiles, checks the action result and verifies both buildings. Seed 22 fitted now rates without changing the track.
+
+In a controlled replay of the identical 50 candidate layouts, every design rated. The ported-selected designs had 5/25 intensity ratings above 9 versus 20/25 fitted, and 0/25 excitement below 2 versus 6/25 fitted. Median paired excitement was unchanged. The result supports proposing ported as the default, not automatically changing it. See [verified replay and reproduction instructions](benchmarks/2026-12-30-verified-rating-replay/README.md).
+
+The lesson: an independent oracle must verify the measurement conditions as well as the output. A test setup refusal is not a failed ride; never count it as a zero or hide it. Keep the same versioned test environment for both models. Guest operation, lateral G calibration and catalog preview accuracy remain separate problems.
+
+---
+
 ## 2026-10-25: The simulator let trains coast for free, and the oracle was running a different train
 
 An evolved ride (seed 123, 120 pieces) that `physics.simulate` called complete stalled in my park, in the last third of the track. The cause was the speed model. It took the same small amount of speed off at every speed, about 0.07 m/s². The game takes `velocity / 4096` plus `velocity² / total train mass` off every tick (OpenRCT2 v0.5.3, `Vehicle.TrackMotion.cpp`). At 18 m/s that is 0.41 m/s² for the two-car train the file exports. So the old model charged six times too little at speed, and the search lengthened the ride with about 100 coasting pieces after its one real drop, because length earns rating points and coasting looked free.
