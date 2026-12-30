@@ -10,17 +10,16 @@ execution: code
 
 # Trust the Real-Game Benchmark - Plan
 
-Related: [#87](https://github.com/joshgarlitos/generide/issues/87) (station-placement fix), [#72](https://github.com/joshgarlitos/generide/issues/72) (scorer decision), [#41](https://github.com/joshgarlitos/generide/issues/41) (lateral-g calibration).
-Planning baseline: `0ca99a0737a2cf88276db6bc25740df16261d5b7`, including merged #85 and #86. This is a plan for review, not permission to implement or change the scorer.
-
 ## Goal Capsule
 
-- Objective: Make the player-facing quality comparison trustworthy enough that a maintainer can decide which scorer produces more enjoyable, playable Mine Train designs without confusing a game-test failure with a bad ride.
-- Means: Repair the independent game-check station placement, then replay the exact 50 archived candidates under a versioned, controlled fixture (KTD1–KTD4).
-- Authority: The Product Contract, then the Planning Contract, then the unit details. Evidence may invalidate a hypothesis; never force the result to favor either scorer.
-- Stop conditions: Stop and report if the game fixture or effective ride profile cannot be verified, the experiment cannot be paired fairly, or a change would require modifying production scoring, user game data, or scope outside these requirements.
-- Execution profile: After maintainer approval, work in isolated branches and draft PRs. The maintainer retains merge, default-switch and release authority. No autonomous merge.
-- Tail ownership: Record tested commits, evidence, unresolved failures and the resulting recommendation; leave the default switch for a separately approved change.
+**Goal:** Find out which of Generide's two rating models produces better Mine Train coasters in RollerCoaster Tycoon 2 (OpenRCT2).
+
+**What we will do:** First, fix the automated test that has trouble building entrances and exits. Then test the same 50 rides from our previous experiment in the actual game, under the same conditions for both rating models. Use the results to recommend whether to change the default model.
+
+**What this plan does not do:** Change the default, release software, or alter any personal game saves. After Josh approves the plan, implementation and research go into separate draft pull requests for review. Stop for review if we cannot establish a fair comparison, need to change the ride design to make a test pass, or need to expand the scope.
+
+- Related work: [#87: Fix entrance/exit placement](https://github.com/joshgarlitos/generide/issues/87), [#72: Compare the rating models](https://github.com/joshgarlitos/generide/issues/72), [#41: Improve lateral G-force estimates](https://github.com/joshgarlitos/generide/issues/41).
+- Starting code: `0ca99a0737a2cf88276db6bc25740df16261d5b7` (includes merged PRs #85 and #86).
 
 ---
 
@@ -28,53 +27,71 @@ Planning baseline: `0ca99a0737a2cf88276db6bc25740df16261d5b7`, including merged 
 
 ### Summary
 
-Fix the real-game test harness before drawing a product conclusion. Bound station entrance/exit search, verify the actual game state rather than action intentions, and replay the previous paired corpus. Treat successful player-path checks as distinct evidence. Report the scorer recommendation and residual uncertainty, not a code change to the default.
+Generide currently uses the fitted rating model by default. The ported model is a promising alternative because it produced fewer rides with extreme intensity in the game. Before changing the default, we need an automated test that reliably builds and tests the designs in OpenRCT2.
 
 ### Problem Frame
 
-The part-based search made all 50 winners simulation-valid and cleared the five modeled rating requirements. Actual OpenRCT2 ratings in [#85](https://github.com/joshgarlitos/generide/pull/85) instead favored ported for reducing poor outliers (19/24 fitted vs 5/25 ported with intensity >9; 6/24 vs 0/25 with excitement <2). Median E was almost identical. #86 corrected an earlier mismatch between requested and effective ride settings, but seed 22 fitted still failed automated station access.
+#### How Generide evaluates a coaster
 
-A subsequent ordinary OpenRCT2 0.5.3 player smoke test imported the four original TD6 exports byte-identically. Each built, accepted manually placed entrance/exit buildings, and completed a test run with mode 34 (Continuous Circuit Block Sectioned Mode), 5 mph lift, 1 train and 2 cars. The fresh Six Flags scenario differed from the oracle's Forest Frontiers fixture; these ratings are not controlled paired evidence.
+Generide has two ways to estimate a ride's rating:
 
-| Seed / scorer | Excitement | Intensity | Nausea |
+- **Fitted model:** Estimates ratings using weights fitted to earlier game measurements. This is the current default.
+- **Ported model:** Uses a version of OpenRCT2's rating calculations in Generide. It still uses estimated physics inputs and does not account for every effect of the surrounding park.
+
+Generide uses a physics simulation to test thousands of designs quickly. The **oracle** is Generide's automated integration test: it starts OpenRCT2, builds a selected ride, runs a test lap, and reads the ratings the game actually calculates.
+
+#### What we found
+
+In the previous experiment, all 50 selected coasters completed the simulation and passed all five modeled rating requirements. The game results were different. Of the 49 rides that received a rating, fitted produced 19 rides with intensity above 9 and six with excitement below 2. Ported produced five with intensity above 9 and none with excitement below 2. Typical excitement was nearly identical. See [PR #85](https://github.com/joshgarlitos/generide/pull/85).
+
+There were two problems with the automated game test:
+
+1. OpenRCT2 ran some rides with three trains of four cars rather than the exported one train of two cars. [PR #86](https://github.com/joshgarlitos/generide/pull/86) fixed that problem and added checks for the settings the game actually uses.
+2. The test could not build an entrance and exit for one design (seed 22, fitted model). It searches opposite sides of the same station tile, while a player can place the entrance and exit beside different station tiles. We need to make the test more flexible and verify what it built.
+
+In the subsequent ordinary player test, all four original TD6 track design files imported without changing any file bytes. We built the rides, manually placed their entrances and exits, and ran the game's test mode. All four retained one train, two cars, Continuous Circuit Block Sectioned Mode (mode 34), and a 5 mph lift speed.
+
+| Design | Excitement | Intensity | Nausea |
 | --- | ---: | ---: | ---: |
-| 9 fitted | 1.70 | 14.27 | 9.23 |
-| 9 ported | 4.62 | 6.03 | 3.80 |
-| 22 fitted | 5.00 | 9.29 | 5.88 |
-| 22 ported | 4.76 | 6.35 | 3.81 |
+| Seed 9, fitted | 1.70 | 14.27 | 9.23 |
+| Seed 9, ported | 4.62 | 6.03 | 3.80 |
+| Seed 22, fitted | 5.00 | 9.29 | 5.88 |
+| Seed 22, ported | 4.76 | 6.35 | 3.81 |
 
-Seed 22 fitted was missing a headless station-access result, not demonstrated unplayable. No track alterations were required in the ordinary player test; guest path connectivity was not tested. All four displayed zero approximate ratings/length in the catalog before building; export-preview metadata is a separate UX follow-up.
+**Seed 22 fitted can be built and rated in the game.** We found valid entrance and exit locations without changing its track. This rules out a universal inability to build that ride, but does not establish why the automated test failed in Forest Frontiers: the manual test used a fresh Six Flags scenario. We did not connect guest paths or open the rides to guests.
+
+The catalog also displayed zero approximate ratings and ride length before building these four rides. Fixing the catalog preview is separate work.
 
 ### Key Decisions
 
-- **Validate the benchmark before adding track-generation features.** Test artifacts, not simulated scores alone, determine whether a scorer merits review. (session-settled: user-approved — chosen over an immediate default change: first establish that the actual test measures the intended ride.) Governs R1, R2, R3, R4, R5.
-- **Do not change the default in this work order.** A recommendation is the deliverable, not a switch. Governs R5.
+- **Fix the test before changing the rating model.** (session-settled: user-approved — chosen over immediately changing the default: verify which model produces better actual game results.) Governs R1, R2, R3, R4, R5.
+- **Keep the default unchanged while we investigate.** Josh reviews the final recommendation before any switch. Governs R5.
 
 ### Requirements
 
-**Placement and evidence**
+#### Build and test the ride
 
-- R1. A station may use any legal, distinct entrance and exit positions adjacent to its own platform; success requires both positions to be confirmed against the actual ride, not just non-null-looking objects.
-- R2. Refusals, partial placement, fixture/boundary errors, configuration mismatches and unavailable results remain distinguishable from an actual stalled or rated ride. Non-rated results have null ratings; preserve the attempted candidates, reason and evidence.
-- R3. The known-good control, both seed 9 exports and both seed 22 exports run against a reproducible disposable fixture with unchanged geometry and effective exported profile; failure is reported honestly if a case remains unavailable.
+- R1. For each station, try legal entrance and exit locations adjacent to that station's platform. They can be on different tiles or different sides. Confirm both buildings exist at the intended locations in the game before running the ride.
+- R2. Record why a test fails: unsuitable test location, station access, incorrect ride settings, a stalled train, or a test timeout/error. Only report a numerical rating if the game actually supplies a verified rating.
+- R3. Test a known-good coaster with multiple stations, plus both versions of seeds 9 and 22, in a repeatable isolated test park. Use the original track geometry and exported settings so the results are comparable.
 
-**Scorer evaluation**
+#### Compare rating models
 
-- R4. Replay the exact 25 matched seeds × two archived winners; preserve all 50 unique identities and every attempt. Use identical versioned fixture, vehicle, profile and location policy for both arms. Report all outcomes on submitted denominators and ratings only when available, plus complete-pair results and missingness.
-- R5. Provide an explicit retain/defer/propose-switch recommendation with paired and tail-quality metrics, confidence limitations, and a separate approval gate before any scorer/default change.
+- R4. Test the same 50 archived designs (25 seeds × two rating models). Keep all results, including failed attempts, and use the same test environment and location policy for both models.
+- R5. Report whether to keep, defer, or propose changing the default model. Include the actual excitement, intensity and nausea results, incomplete tests, and limitations. A change to the default requires separate approval.
 
 ### Acceptance Examples
 
-- AE1. Covers R1, R2. An entrance succeeds at a station tile while the corresponding opposite exit is obstructed; a different valid adjacent exit can be selected without moving the track. Both callbacks and exact readback agree.
-- AE2. Covers R1, R2. A failed callback or non-null coordinate object that doesn't correspond to the candidate tile is not success; no rating is accepted.
-- AE3. Covers R3. Seed 22 fitted is rated in a reproducible isolated fixture without changed track/chain flags or export settings, or the report identifies the specific remaining refusal and withholds a product-playability conclusion.
-- AE4. Covers R4, R5. If a pair has only one rating, retain that design's actual value, report the missing counterpart and exclude only the pair from paired differences. No zero imputation or selective reruns.
+- AE1. Covers R1, R2. The entrance fits on one side of a station tile, but the opposite exit is obstructed. The test finds another legal exit beside the same station and confirms both buildings without modifying the track.
+- AE2. Covers R1, R2. OpenRCT2 rejects an entrance or exit action, or the coordinates returned by the game do not match the intended location. The test does not report success.
+- AE3. Covers R3. The exact seed 22 fitted design either receives a verified game rating under repeatable conditions or produces an actionable error. An unresolved setup failure is not labeled an unplayable coaster.
+- AE4. Covers R4, R5. If seed 22 fitted fails but seed 22 ported receives a rating, report each result separately. Exclude only that pair from matched-rating statistics; never assign the failed ride zero excitement.
 
 ### Scope Boundaries
 
-In scope: bounded oracle repair, optional isolated real-game regression, reproducible corpus replay, result classification, analysis and documented decision.
+This work fixes the automated game test, adds repeatable test inputs, reruns the previous 50-ride comparison and documents a recommendation.
 
-Deferred to follow-up work: a separate PR for any default switch; lateral-g model changes (#41); export catalog preview metrics; fresh-seed external validation if the archived comparison is inconclusive; broader ride types, search operators, guest-path accessibility and park-specific fitting (#78). Existing production scorer and export behavior are not modified here.
+Deferred to follow-up work: changing the rating-model default, improving lateral G-force estimates (#41), fixing the zero ratings/length in the TD6 catalog preview, testing new random seeds if more evidence is needed, expanding the available ride types or track-generation features, connecting guest paths, and park-specific placement (#78).
 
 ---
 
@@ -82,131 +99,138 @@ Deferred to follow-up work: a separate PR for any default switch; lateral-g mode
 
 ### Key Technical Decisions
 
-- KTD1. Replace same-station-tile opposite-side pairs with a deterministic cross-product of distinct legal candidate locations, restricted to each actual station's geometry. Derive station identity, direction and height from placed station track and game state; do not infer one global platform from the input list. Preserve a preference for the old opposite-side pairs where valid for regression stability. Apply legal game actions, not direct mutation of station properties. Covers R1.
-- KTD2. Use OpenRCT2's action query/execute contract and observed coordinates/element identity to validate each entrance and exit. The action can remove an existing entrance/exit when moving it. A failed attempt must leave a known clean state before trying another pair; use the verified remove action or discard the disposable ride/fixture if cleanup cannot be established. Use callback timeout/exception handling modeled on #86, deduplicate candidates, bound attempts and honor the existing process watchdog. Station presence, expected coordinate/direction, station ID, height and non-ghost tile element must agree. Do not infer success from object truthiness; the pinned station binding returns coordinate objects. Covers R1, R2.
-- KTD3. Preserve existing top-level `OracleResult.status` compatibility; distinguish failure stages/reasons through structured, optional diagnostic fields and backward-readable log records. Separate callback/instrumentation and fixture errors from exhausted legal combinations. Audit existing web/run/library/calibration consumers; no behavior-changing UI redesign. Covers R2, R3.
-- KTD4. Freeze the #85 corpus, not regenerate with a changed generator. Select one clean fixture/origin policy before scoring; preflight all footprints plus the leveling margin against valid owned land. Prefer one common origin for all designs, else pre-specify identical candidate origins and order for each matched pair, replay both arms at the same valid origin, and report unmatched cases. Use a fresh copy for each attempt and log fixture identifier/hash (without committing proprietary game saves/assets), OpenRCT2 build, exact commit, ride inputs and settings. This isolates harness effects from changing search; new-seed optimization is deferred. Covers R3, R4.
-- KTD5. Evaluate on both the 25 submitted per arm and rated-only denominators. Primary comparison is tail quality: count/rate with intensity >9, excitement <2 and nausea >7 plus non-rated outcomes by class. Secondary: paired mean/median E/I/N, wins/ties, uncertainty interval, predicted-versus-actual residuals and measured lateral-g residuals for #41. Proposed decision rule for review: recommend ported only if verified rate is not worse, poor tails improve without worsening another tail, and paired median excitement is not materially lower (proposed tolerance 0.25); do not declare a win from one mean statistic or missing designs. If outcomes remain unresolved or criteria conflict, retain/defer and state what evidence would change the decision. Thresholds are product comparison heuristics, not physical safety standards. Covers R4, R5.
+KTD1. **Try more combinations of entrance and exit locations.** OpenRCT2 accepts different entrance and exit tiles. The current code tries only opposite-side pairs on a single tile and uses one shared set of candidate stations. Build candidate lists from the actual track and the station they belong to, using the game's coordinates, track direction and height. Try valid old-style pairs first, then other distinct adjacent locations. Never add, remove, or move track pieces to make a test pass. Covers R1.
+
+KTD2. **Check whether each action worked.** OpenRCT2's place action can move an existing entrance/exit and reports whether it succeeded. A successful action response alone is not enough: read back the actual station, coordinates, height, direction and non-ghost entrance/exit tile element for the correct ride. Coordinate objects can exist even when access points are unset. If a trial partially builds access, remove those trial buildings and verify cleanup before retrying, or restart from a clean disposable park. Use a deterministic, finite search and the existing process timeout; a missing or invalid callback is a test error, not evidence of an illegal ride. Covers R1, R2.
+
+KTD3. **Keep precise failure information.** Retain the existing top-level `OracleResult.status` values so existing consumers still work. Add optional diagnostics describing the failure stage, each attempted location and the game's response. Older log entries remain readable without inventing fields that were not captured. Check affected web, run-library and calibration consumers for compatibility; do not redesign the UI. Covers R2, R3.
+
+KTD4. **Keep the experiment conditions the same.** Test the exact archived track layouts and chain-lift flags from #85 rather than generating new layouts. Pin the game build, vehicle object, park file hash and exported ride settings. Use a fresh copy of the test park for each attempt. Before scoring, check the footprint (including the land-leveling margin) fits at the intended origin. Prefer one common origin for all designs; otherwise specify the same ordered set of candidate origins for each matched pair, rerun both at a shared valid origin and document any unmatched cases. Record the code commit, game build, park hash and actual ride settings. Do not commit proprietary game saves or assets. Covers R3, R4.
+
+KTD5. **Compare how often each model produces bad rides, as well as average ratings.** Use the full 25 submitted designs per model for rating availability and failures, and clearly label rated-only results. Count rides with intensity >9, excitement <2 and nausea >7. Also report mean and median E/I/N, matched differences and wins/ties, an uncertainty interval, prediction errors and lateral G-force residuals for #41. Proposed decision rule: recommend ported only if its verified result rate is no worse, at least one poor-rating count improves without worsening another, and its paired median excitement is no more than 0.25 below fitted. If results remain inconclusive or conflict, keep the current default and say what further evidence is needed. The thresholds are comparison heuristics, not safety standards. Covers R4, R5.
 
 ### High-Level Technical Design
 
+The automated test runs in this order. A ride must pass each check before the next one starts.
+
 ```mermaid
 flowchart TD
- A[Archived exact design and fixture] --> B[Preflight footprint and profile]
- B --> C[Place track in isolated game]
- C --> D[Enumerate station-specific candidates]
- D --> E[Try distinct entrance and exit]
- E --> F{Callbacks and readback match?}
- F -->|No, clean retry| E
- F -->|Exhausted or uncertain| G[Record failure, no rating]
- F -->|Yes| H[Verify effective profile, run test]
- H --> I{Actual rating readback?}
+ A[Load archived design in test park] --> B[Check footprint and requested settings]
+ B --> C[Build track in OpenRCT2]
+ C --> D[Find candidate station access tiles]
+ D --> E[Try entrance and exit]
+ E --> F{Game confirms both buildings?}
+ F -->|No, retry after cleanup| E
+ F -->|No legal pair or test error| G[Record reason, no rating]
+ F -->|Yes| H[Verify actual ride settings and run test]
+ H --> I{Game returns verified rating?}
  I -->|No| G
- I -->|Yes| J[Record actual E/I/N and measurements]
- G --> K[Paired replay report]
+ I -->|Yes| J[Record actual ratings and stats]
+ G --> K[Compare both models]
  J --> K
- K --> L[Maintainer scorer decision]
+ K --> L[Josh reviews recommendation]
 ```
 
-State transition boundary: initialize isolated fixture → valid track → station access verified → configuration verified → test run and effective vehicle readback → rated or classified failure. A retry is permitted only after verified cleanup or fresh fixture; a malformed/missing callback is infrastructure failure, not a legal refusal. Never enter rated from any other state.
+A retry must start with verified cleanup or a fresh disposable park. Never treat a missing callback as a legal placement refusal.
 
 ### Assumptions and risks
 
-- OpenRCT2 0.5.3/f503f57 remains the replay target; version changes require a separate comparison. Verify exact scripting operation names and coordinate semantics against this version during implementation. The source supports removal and movement; it does not establish that candidate endpoints generated by a new wrapper are correct.
-- The current source's station lookup includes all collected station tiles and checks only truthiness of entrance/exit readback; this is a plausible mechanism, not proof of seed 22's exact failure. Characterization and isolated runtime evidence must resolve the actual cause.
-- The game can apply terrain, scenery and location-dependent ratings. Do not compare differently placed arms as though controlled. Repeated smoke ratings quantify fixture jitter before interpreting small differences.
-- The legacy oracle writes a plugin to its configured plugin location. All checks here must use disposable game data and a dedicated plugin directory, never a running player's normal profile. Sequential calls avoid shared plugin collisions. If isolated runtime is unavailable, report blocked game verification rather than substituting simulation.
-- Actual station mapping and candidate bound are implementation-time details; choose a deterministic finite bound proportional to legitimate positions and ensure callback/watchdog termination. No new scoring feature or dependencies unless reviewed.
-- `CONCEPTS.md` currently describes older train-count limitations; if documentation is touched, correct only the relevant outdated clause with verified evidence, not unrelated concepts.
+- We will target OpenRCT2 0.5.3 (commit `f503f57`). During implementation, confirm the exact scripting operation names, coordinate conventions and station mapping against that version.
+- The candidate-search restriction and missing callback checks are visible in the current code. We have not yet proven the exact cause of the seed 22 failure. Reproduce it before modifying the test.
+- Scenery and placement can affect game ratings. Repeat the control and representative rides to check whether the chosen test environment produces stable results; don't treat ratings from different origins as directly comparable.
+- The legacy oracle writes a plugin to its configured plugin directory. Use a separate temporary OpenRCT2 profile and plugin folder, one test at a time. No game save or user settings changes. If we cannot run the isolated game, report that game verification is blocked.
+- During implementation, select a finite search limit based on the actual number of valid positions and enforce callback and process timeouts. No new dependencies or scoring features without review.
+- `CONCEPTS.md` currently describes older train-count limitations. If updating it, correct only verified outdated statements.
 
 ### Sources & Research
 
-- `STRATEGY.md`: cheap scores for iteration, actual game as the rating bar, ordinary player placement as a distinct outcome.
-- `rct2/oracle.py` (`_build_plugin_source`, `startTest`, `tryPair`, `openRide`, `score_track`); `tests/test_oracle.py` follows generated plugin, parser, and process-double patterns.
-- `docs/solutions/integration-issues/openrct2-oracle-effective-profile.md`: reject nominal ratings without effective profile, preserve unknowns.
-- `docs/benchmarks/2026-12-29-part-rating-comparison/{README.md,game-validation.md,runs.jsonl,game-runs.jsonl,game-controls-and-exports.json,summarize_game.py}`: corpus and comparison evidence.
-- Pinned game source: [RideEntranceExitPlaceAction](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/actions/ride/RideEntranceExitPlaceAction.cpp), [RideEntranceExitRemoveAction](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/actions/ride/RideEntranceExitRemoveAction.cpp) and [ScRideStation](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/scripting/bindings/ride/ScRideStation.cpp). Confirm callbacks and exact tile identity, since the place action can move an existing building and exposed readback may be an object even when an access point is unset.
+- `STRATEGY.md`: use fast approximate scoring for iteration and check uncertain results in the actual game; ordinary player placement is a distinct outcome.
+- `rct2/oracle.py`: `_build_plugin_source`, `startTest`, `tryPair`, `openRide`, `score_track`. Existing tests in `tests/test_oracle.py` cover the generated game plugin, result parsing and mocked game processes.
+- `docs/solutions/integration-issues/openrct2-oracle-effective-profile.md`: how #86 verifies the settings actually used by the game.
+- `docs/benchmarks/2026-12-29-part-rating-comparison/{README.md,game-validation.md,runs.jsonl,game-runs.jsonl,game-controls-and-exports.json,summarize_game.py}`: existing experiment data and scripts.
+- OpenRCT2 source: [Place entrance/exit](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/actions/ride/RideEntranceExitPlaceAction.cpp), [Remove entrance/exit](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/actions/ride/RideEntranceExitRemoveAction.cpp), [Read station properties](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/scripting/bindings/ride/ScRideStation.cpp). These define action response and access-point readback behavior.
 
 ---
 
 ## Implementation Units
 
-### U1. Characterize and repair station access placement
+### U1. Fix entrance and exit placement
 
-**Goal:** Eliminate avoidable station-access false refusals and false successes while keeping the track unchanged.
+**Goal:** Make the automated test find valid station entrances and exits without claiming success when it has not built them.
 
 **Requirements:** R1, R2; AE1, AE2; KTD1, KTD2.
 
-**Dependencies:** None; #86 is already merged.
+**Dependencies:** None. #86 is already merged.
 
-**Files:** `rct2/oracle.py`, `tests/test_oracle.py`. Add a focused station-action double in the existing tests if necessary.
+**Files:** `rct2/oracle.py`, `tests/test_oracle.py`.
 
-**Approach:** Characterize current pair enumeration and action/readback behavior before changing it. Partition candidates by actual station, prefer known valid combinations, allow distinct same-side and opposite-side positions, and verify cleanup and readback. Capture candidate IDs/coordinates, phase and result reason. Preserve the known-good multi-station and wrapped station behavior described in the oracle comments.
+**Approach:** First write a regression test that captures the current failure. Then implement the station-specific candidate search and confirmation described in KTD1 and KTD2. Preserve the existing behavior for valid same-tile opposite-side pairs and multi-station rides, including station pieces that wrap around the end of the track sequence. Record the station, candidate coordinates, action result and failure stage.
 
 **Test scenarios:**
-- Covers AE1: opposite-side same-tile exit fails, distinct adjacent exit succeeds; no change to track.
-- Multiple stations (including wrapped station pieces): no candidate from station A can satisfy B, and each station independently has both required buildings.
-- Zero stations, duplicate candidates, out-of-bounds/blocked location, all candidates refused: deterministic terminal failure; no ratings.
-- Covers AE2: rejected entrance or exit, missing callback, exception, stale or null-sentinel station coordinates, wrong direction/height, wrong ride or ghost tile element: no false success. Verified cleanup before retry; failed cleanup aborts.
-- A legal old opposite-side pair still succeeds; effective configuration logic from #86 remains unchanged.
+- A blocked opposite-side exit does not prevent finding a valid exit next to another station tile (AE1).
+- A candidate for station A cannot satisfy station B. All stations, including a wrapped station, must have both buildings.
+- Missing stations, duplicate candidates, out-of-bounds or obstructed locations, and all candidates refused produce a finite, explained failure with no rating.
+- Rejected actions, exceptions, missing callbacks, stale/unset coordinate objects, wrong direction/height/ride, or ghost elements cannot produce a false success (AE2).
+- A partial attempt is removed before retrying. If cleanup fails, abort or restart in a fresh park.
+- An existing legal opposite-side pair still works. #86's ride-settings verification still passes.
 
-**Verification:** Focused deterministic tests cover search, bounded termination, readback and cleanup. Runtime control plus seed 22 prove the implementation against the actual game in U2.
+**Verification:** Focused automated tests pass before real-game control and seed 22 testing in U2.
 
-### U2. Record reproducible game evidence and run smoke checks
+### U2. Verify the fix in OpenRCT2
 
-**Goal:** Reproduce the four representative cases and a known-good multi-station control under an isolated, versioned fixture.
+**Goal:** Confirm the repaired automated test against a known-good coaster and the four representative exported designs.
 
 **Requirements:** R2, R3; AE3; KTD2, KTD3, KTD4.
 
 **Dependencies:** U1.
 
-**Files:** `rct2/oracle.py`, `rct2/calibration_log.py`, `tests/test_oracle.py`, `tests/test_calibration_log.py`, `tests/test_openrct2_paths.py`; proposed benchmark replay entry point `docs/benchmarks/2026-12-29-part-rating-comparison/replay_game.py` and new `tests/test_replay_game.py`.
+**Files:** `rct2/oracle.py`, `rct2/calibration_log.py`, `tests/test_oracle.py`, `tests/test_calibration_log.py`, `tests/test_openrct2_paths.py`; new proposed replay script `docs/benchmarks/2026-12-29-part-rating-comparison/replay_game.py` and test `tests/test_replay_game.py`.
 
-**Approach:** Add optional attempt/failure-stage diagnostics compatible with existing logs, construct a deterministic fixture manifest, and preflight all candidate footprints. Use original archived segments/chain flags and exported settings. Record game-build, fixture hash, origin and verified effective vehicle/profile alongside every result. Replay known-good Manic Miner and seeds 9 and 22 (both arms) first. Repeat control and one representative case from each arm at the same origin to detect instability. Document the ordinary player UI observations separately, not as oracle parity.
+**Approach:** Use a separate copy of the game and a test-park manifest (a file that records the exact game version, park hash, origin and ride settings). Test the known-good Manic Miner control and all four representative designs before scaling to 50. Repeat the control and one ride from each model at the same origin to check stability. Record all attempts and failures. Report ordinary player placement separately from automated placement.
 
 **Test scenarios:**
-- Old calibration rows lacking diagnostics remain readable without fabricated values. New failure records contain structured stage/attempt reason and null ratings.
-- Manifest or profile mismatch, blocked map origin, process failure and callback timeout are distinguishable; no attempt becomes a low rating.
-- Retry uses unchanged segment identity and same preselected origin policy; previous attempts remain present and fixture reset is verified.
-- Covers AE3: Manic Miner and the four archival cases retain exported settings, valid test runs and actual game outcomes; if seed 22 remains refused, preserve detailed evidence and mark replay decision withheld.
-- Replay interruption/resume refuses conflicting manifest and never rescores already-completed identities silently.
+- Old calibration logs remain readable. New failure records specify the stage/reason and contain null ratings.
+- A mismatched test environment or profile, invalid map origin, process failure or callback timeout cannot produce a low or fabricated rating.
+- Retrying a design keeps the original segments and agreed location policy, records the prior attempt and verifies the park was reset.
+- Manic Miner and all four selected exports retain their intended game settings. Seed 22 fitted either rates or returns a precise, recorded error (AE3).
+- After an interrupted replay, resume rejects mismatched test inputs and does not silently rerun completed designs.
 
-**Verification:** Focused parser/log/replay unit tests and isolated OpenRCT2 smoke evidence. Explicitly distinguish verified in-game checks from skipped checks.
+**Verification:** The targeted parser, log and replay tests pass. Record the actual OpenRCT2 results and screenshots or logs, including anything not verified.
 
-### U3. Replay 50 archived designs and prepare scorer recommendation
+### U3. Test all 50 rides and compare the results
 
-**Goal:** Produce a fair, traceable comparison for the maintainer under the repaired harness.
+**Goal:** Give Josh a recommendation backed by reproducible actual game results.
 
 **Requirements:** R4, R5; AE4; KTD4, KTD5.
 
-**Dependencies:** U2 passes its smoke gate. If U2 is blocked, do not scale the replay until resolved or a revised test plan is approved.
+**Dependencies:** U2's actual game checks must pass. If blocked, resolve the issue or get approval for a revised test plan before running the full experiment.
 
-**Files:** `docs/benchmarks/2026-12-29-part-rating-comparison/replay_game.py`, `summarize_game.py` under the same directory (preserve reproduction of old data; version the new schema), `tests/test_replay_game.py`; add a new dated results directory under `docs/benchmarks/` containing manifest, attempt log, machine-readable summary and decision report. Record durable station-access learning under `docs/solutions/integration-issues/` and update relevant `docs/devlog.md` / `CONCEPTS.md` statements only after evidence exists.
+**Files:** `docs/benchmarks/2026-12-29-part-rating-comparison/replay_game.py` and `summarize_game.py` in that directory, `tests/test_replay_game.py`. New dated results directory under `docs/benchmarks/` containing the test manifest, all attempt records, calculated summary and decision report. Add the verified learning to `docs/solutions/integration-issues/` and update relevant statements in `docs/devlog.md` and `CONCEPTS.md` only after verification.
 
-**Approach:** Replay exactly the frozen 50 winners, not an evolution rerun. Keep each attempted placement, profile and outcome, and verify all 25 pairs are represented. Recompute statistics from raw records, include status breakdown and selection of final attempt, compare tail and paired metrics following KTD5, and report why ported should or should not become the default. Capture lateral-g residuals without fitting the model. Document separate ordinary player smoke results and the source/version limits.
+**Approach:** Test the frozen 50 layouts, not new evolution runs. Save every attempt. Ensure all 25 seed pairs are represented, record whether each ride received a verified rating and independently recalculate the statistics from the records. Apply the decision rule in KTD5. Capture lateral G-force error measurements for #41 without changing the physics model.
 
 **Test scenarios:**
-- Covers AE4: missing arm stays in submitted denominator, no fabricated rating; rated counterpart is retained and pair excluded only from paired statistics.
-- Duplicate attempts, mismatched manifest, non-finite values, stale readbacks, missing keys and zero complete pairs are handled explicitly rather than silently selecting an invalid result or crashing.
-- All 50 distinct keys accounted for; independent summary recomputation matches; old #85 reports remain reproducible and unchanged.
-- Mixed tail results, small typical E decline, missingness or incompatible placement produce a defer/retain recommendation rather than a forced switch.
+- If one model's ride fails, keep the other model's rating and report the missing result without assigning it a zero (AE4).
+- Duplicate attempts, mismatched manifest, non-finite values, stale/missing settings, missing design keys and zero complete pairs produce explicit errors or unavailable statistics.
+- The report accounts for 50 distinct designs. Independently recalculate its numbers; historical #85 files and summaries remain unchanged.
+- Mixed poor-rating outcomes, lower median excitement or incompatible placements lead to a retain/defer recommendation where appropriate, rather than forcing a switch.
 
-**Verification:** Review raw attempt log, recalculated statistics and decision report against KTD5. No production scorer change; draft research PR for maintainer review.
+**Verification:** Review the raw results, recalculated summary and recommendation. Open a separate research draft PR without changing the default rating model.
 
 ---
 
 ## Verification Contract
 
-- Targeted: existing `tests/test_oracle.py`, `tests/test_calibration_log.py`, `tests/test_openrct2_paths.py`, plus new replay tests. Characterization first; then run the whole `pytest` suite and record exact pass/fail totals and commit. Existing CI Tests and Browser demo must pass on the exact draft PR head; distinguish workflow success from actual written review findings.
-- Game integration (not satisfied by unit tests): isolated OpenRCT2 pinned to f503f57 and versioned fixture, actual callback and complete readback evidence for control and representative exports, followed by corpus replay. Record exact phase and stop reason if blocked. No claim of ordinary TD6 parity from headless piece placement.
-- Analysis: 50 identities, 25 seed pairs, all attempts retained, same fixture/location policy, raw-log-based summaries independently checked. Compare historical and repaired results without conflating fixture differences.
-- Review: code review after harness implementation, evidence review after replay; preserve discovered regressions, documented limitations and a separate approval decision.
+1. **Automated tests:** Run the focused oracle, calibration log, OpenRCT2 path and new replay tests, followed by the full pytest suite. Record test counts and the exact commit. Require GitHub Tests and Browser demo workflows to pass on the implementation draft PR head. A green workflow is not evidence of an independent written code review.
+2. **Actual game:** Run the pinned isolated OpenRCT2 integration test. Confirm every control and representative export has verified entrance/exit access, effective settings and actual rating readback or a documented failure. Only then run the full 50-design replay. A paper or simulated result cannot substitute for game verification.
+3. **Comparison:** Confirm 50 unique identities and all 25 paired seeds, preserve failed attempts, verify the same fixture/location policy, and check all reported statistics against raw data. Do not mix ratings measured in different parks as if conditions were identical.
+4. **Review:** Review the code changes after U1–U2 and the experiment results after U3. Keep both pull requests in draft form until Josh decides whether to merge.
 
 ---
 
 ## Definition of Done
 
-- #87: station search and evidence classification are regression-tested; actual game proof (or a specific unresolved blocker) is documented; accepted ratings preserve effective configuration. A blocked proof leaves the issue open.
-- #72: repaired replay records all 50 unique identities and pass/fail reasons; report makes a transparent scorer recommendation using paired and tail metrics. A recommendation is not a default change.
-- Each work unit has its own tests/evidence, no abandoned experimental code or private/game-owned data in the public repository, no production default changes, and the maintainer reviews the draft code and research PRs before merging.
-- Compound the verified lesson: successful action callback plus matching state, reproducible environment, and classification of instrumentation failures vs product failures in a durable solution note. No documentation claim without evidence.
+- [#87](https://github.com/joshgarlitos/generide/issues/87): The automated test searches legal station access positions and checks the results. Regression tests pass, and real-game evidence is documented. If actual verification is blocked, keep the issue open.
+- [#72](https://github.com/joshgarlitos/generide/issues/72): The comparison accounts for all 50 designs, explains any missing ratings and supports a clear recommendation. The default stays unchanged until Josh approves a separate change.
+- Each unit has evidence showing what was tested. Remove abandoned experimental code. Do not include private game data or proprietary assets in the public repository.
+- Add a reusable lesson to the repository once the fix is proven: check both the action result and actual game state, reproduce the test environment, and distinguish failures in the test from failures in the ride.
