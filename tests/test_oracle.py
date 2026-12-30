@@ -277,6 +277,12 @@ def test_score_track_rejects_unverified_or_wrong_game_profile(
         lines.append(f"GENERIDE_PROFILE|mode={mode}|liftHillSpeed={speed}")
     if trains is not None:
         lines.append(f"GENERIDE_TRAINS|numTrains={trains}|totalCars={total}")
+    lines += [
+        'GENERIDE_STATIONS|count=1|ids=0',
+        'GENERIDE_ACCESS|{"stage":"verified","station":0,"is_exit":false}',
+        'GENERIDE_ACCESS|{"stage":"verified","station":0,"is_exit":true}',
+        'GENERIDE_ACCESS_COMPLETE|stations=0',
+    ]
     lines += ["GENERIDE_STATS|maxSpeed=42", "GENERIDE_RESULT|status=rated|E=652|I=498|N=310"]
     monkeypatch.setattr(oracle.subprocess, "Popen", lambda *a, **kw: _GameProcess(lines))
     result = oracle.score_track([2, 1], timeout_ticks=2000)
@@ -295,3 +301,119 @@ def test_configuration_failure_has_no_requested_settings_disguised_as_readback(m
     result = oracle.score_track([2, 1], timeout_ticks=2000)
     assert result.status == "configuration_failed"
     assert (result.operating_mode, result.lift_hill_speed, result.num_trains, result.cars_per_train) == (None, None, None, None)
+
+# Execute the generated station-search JavaScript, not a Python imitation.
+# The fake API has the pinned game's read/write shape and supplies independent
+# callback and tile state. OpenRCT2 integration separately checks that shape.
+@pytest.mark.parametrize("scenario, expected", [
+    ("different_tiles", "opened"),
+    ("old_pair", "opened"),
+    ("multiple", "opened"),
+    ("refused", "failed"),
+    ("stale", "failed"),
+    ("ghost", "failed"),
+    ("wrong_direction", "failed"),
+    ("wrong_height", "failed"),
+    ("wrong_ride", "failed"),
+    ("missing_callback", "failed"),
+    ("cleanup_fails", "failed"),
+    ("no_station", "failed"),
+])
+def test_station_access_search_executes_generated_code(scenario, expected):
+    import json
+    import shutil
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node required for generated-JavaScript regression")
+    source = _build_plugin_source([2, 1], 100, 100, 2000, 20)
+    search = source[source.index("function startTest()"):source.index("function openRide()")]
+    harness = r"""
+const scenario = SCENARIO;
+var rideId = 7;
+var stationTiles = [{x:320, y:320}, {x:352, y:320}, {x:320, y:320}];
+if (scenario === 'multiple') stationTiles.push({x:640,y:640},{x:672,y:640});
+if (scenario === 'no_station') stationTiles = [];
+const tiles = {};
+const empty = () => ({x:-32768,y:-32768,z:0,direction:0});
+function addStation(id, points) {
+    for (const p of points) {
+        tiles[p.x+','+p.y] = [{type:'track',ride:7,station:id,trackType:1,
+                               baseZ:16,direction:0,isGhost:false}];
+    }
+    return {start:{x:points[0].x,y:points[0].y,z:16},length:points.length,
+            entrance:empty(),exit:empty()};
+}
+const stations = [];
+if (stationTiles.length) stations.push(addStation(0,stationTiles.slice(0,2)));
+if (scenario === 'multiple') stations.push(addStation(1,stationTiles.slice(-2)));
+var map = {size:{x:128,y:128}, getRide:()=>({stations}),
+    getTile(x,y) { const elements=tiles[(x*32)+','+(y*32)]||[];
+        return {elements,numElements:elements.length}; }};
+var stationOrigin={x:320,y:320,z:16};
+let outcome, attempts=0, removed=0, violation=false, timers=[];
+var context = {setTimeout(cb) {timers.push(cb);},executeAction(name,p,cb) {
+    attempts++;
+    if (attempts>1000) throw Error('unbounded search');
+    const s=stations[p.station], k=p.x+','+p.y, which=p.isExit?'exit':'entrance';
+    const old=s[which];
+    if(name==='rideentranceexitremove') {
+        removed++;
+        if(scenario==='cleanup_fails') {cb({error:1});return;}
+        tiles[k]=(tiles[k]||[]).filter(e=>!(e.type==='entrance'&&e.ride===7&&e.station===p.station&&e.object===Number(p.isExit)));
+        s[which]=empty(); cb({error:0});return;
+    }
+    if (name!=='rideentranceexitplace') throw Error(name);
+    if(scenario==='missing_callback') return;
+    const bx=p.station===1?640:320, by=p.station===1?640:320;
+    const entranceOK=p.x===bx&&p.y===by+32&&p.direction===3;
+    const exitOK=(scenario==='old_pair'||scenario==='multiple')
+        ? p.x===bx&&p.y===by-32&&p.direction===1
+        : p.x===bx+32&&p.y===by+32&&p.direction===3;
+    if (old.x!==-32768) violation=true;
+    if(scenario==='refused'||(!p.isExit&&!entranceOK)||(p.isExit&&!exitOK)) {
+        cb({error:1,errorMessage:'blocked'});return;
+    }
+    if(scenario==='stale'){cb({error:0});return;}
+    let v={x:p.x,y:p.y,z:16,direction:p.direction};
+    if(scenario==='wrong_direction') v.direction=0;
+    if(scenario==='wrong_height') v.z=24;
+    s[which]=v;
+    tiles[k]=[{type:'entrance',ride:scenario==='wrong_ride'?8:7,station:p.station,
+        object:Number(p.isExit),baseZ:v.z,direction:v.direction,isGhost:scenario==='ghost'}];
+    cb({error:0});
+}};
+function fail(reason){outcome='failed';}
+function openRide(){outcome='opened';}
+SEARCH
+startTest();
+while(timers.length&&!outcome) timers.shift()();
+console.log('TEST_RESULT '+JSON.stringify({outcome,attempts,removed,violation}));
+"""
+    script = harness.replace("SCENARIO", json.dumps(scenario)).replace("SEARCH", search)
+    run = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True)
+    result = json.loads(next(line.removeprefix("TEST_RESULT ") for line in
+                             run.stdout.splitlines() if line.startswith("TEST_RESULT ")))
+    assert result["outcome"] == expected
+    assert not result["violation"]
+    if scenario == "different_tiles":
+        assert result["removed"] > 0
+
+def test_rated_result_without_verified_access_is_rejected(monkeypatch):
+    lines = ["GENERIDE_PROFILE|mode=34|liftHillSpeed=5",
+             "GENERIDE_TRAINS|numTrains=1|totalCars=2",
+             "GENERIDE_RESULT|status=rated|E=652|I=498|N=310"]
+    monkeypatch.setattr(oracle.subprocess, "Popen", lambda *a, **kw: _GameProcess(lines))
+    result = oracle.score_track([2, 1], timeout_ticks=2000)
+    assert result.status == "placement_failed"
+    assert result.failure_stage == "station_access"
+    assert result.excitement is None
+    assert result.station_access_verified is False
+
+
+def test_default_level_margin_covers_footprint_without_old_oversized_buffer():
+    import inspect
+    assert inspect.signature(oracle.score_track).parameters["level_radius"].default == 3
+    ride = td6.load("data/sample_rides/manic_miner_test.td6")
+    segments = [el.segment_type for el in ride.elements]
+    assert all(0 < x < 127 and 0 < y < 127
+               for x, y in oracle._tiles_to_level(segments, 100, 100))

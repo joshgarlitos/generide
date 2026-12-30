@@ -184,3 +184,19 @@ def test_segments_list_is_preserved(tmp_path: Path, segments):
 
     [written] = read_records(log_path)
     assert written.segments == segments
+
+def test_station_diagnostics_are_preserved_and_legacy_records_read():
+    result = OracleResult(None, None, None, "placement_failed",
+                          "station_access_no_legal_pair_station_0",
+                          access_checks=({"stage": "rideentranceexitplace", "error": 1},),
+                          station_access_verified=False, failure_stage="station_access")
+    record = CalibrationRecord.from_oracle_result("best", 1, 7, [2, 1], result)
+    assert record.excitement is None
+    assert record.access_checks[0]["error"] == 1
+    assert record.station_access_verified is False
+    assert record.failure_stage == "station_access"
+    data = record.to_dict()
+    for key in ("access_checks", "station_access_verified", "failure_stage"):
+        del data[key]
+    old = CalibrationRecord.from_dict(data)
+    assert old.access_checks is old.station_access_verified is old.failure_stage is None

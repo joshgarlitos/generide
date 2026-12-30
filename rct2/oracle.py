@@ -76,6 +76,8 @@ STALL_TICKS = 1200
 # --oracle-calibrate CLI flag) should multiply by this constant rather than
 # hardcoding the number, so the two stay in sync.
 DEFAULT_PROCESS_TIMEOUT_S = 90.0
+# Grow the exact occupied footprint rather than a 20-tile box around it.
+DEFAULT_LEVEL_MARGIN = 3
 
 # Pieces are placed the way the game places a loaded design. This module places
 # a ride one piece at a time through the scripting API's `trackplace` action,
@@ -163,6 +165,10 @@ class OracleResult:
     lift_hill_speed: Optional[int] = None
     # Only filled when score_track is asked for a trace.
     trace: tuple[TraceSample, ...] = ()
+    # The game reports every attempted access action and verified access tile.
+    access_checks: tuple[dict, ...] = ()
+    station_access_verified: Optional[bool] = None
+    failure_stage: Optional[str] = None
 
 
 def _joint_heights(segments: list[int]) -> list[int]:
@@ -183,7 +189,7 @@ def _joint_heights(segments: list[int]) -> list[int]:
 
 
 def _tiles_to_level(
-    segments: list[int], base_x_tile: int, base_y_tile: int, margin: int = 3,
+    segments: list[int], base_x_tile: int, base_y_tile: int, margin: int = DEFAULT_LEVEL_MARGIN,
 ) -> list[list[int]]:
     """Tiles the track covers, plus `margin`, in tile coordinates.
 
@@ -296,14 +302,27 @@ registerPlugin({
         var LIFT_HILL_SPEED = %(lift_hill_speed)d;
         var STALL_TICKS = %(stall_ticks)d;
         var STATION_TILES = %(station_tiles)d;
-        var groundZ = map.getTile(BASE_X_TILE, BASE_Y_TILE).elements[0].baseZ;
-        var GROUND_Z = groundZ;
         var JOINT_Z = %(joint_z)s;
 
         function fail(reason) {
             console.log('GENERIDE_RESULT|status=' + reason);
             console.log('GENERIDE_DONE');
         }
+
+        // The game forbids construction on the outermost map tiles. Check
+        // every land-leveling tile as well as the requested station origin.
+        if (LEVEL_TILES.some(function (p) {
+            return p[0] <= 0 || p[1] <= 0 || p[0] >= map.size.x-1 || p[1] >= map.size.y-1;
+        }) || BASE_X_TILE <= 0 || BASE_Y_TILE <= 0 ||
+             BASE_X_TILE >= map.size.x-1 || BASE_Y_TILE >= map.size.y-1) {
+            fail('placement_failed:fixture_bounds'); return;
+        }
+        var surface = map.getTile(BASE_X_TILE, BASE_Y_TILE).elements.filter(function(e) {
+            return e.type === 'surface';
+        })[0];
+        if (!surface) { fail('placement_failed:fixture_no_surface'); return; }
+        var groundZ = surface.baseZ;
+        var GROUND_Z = groundZ;
 
         // Real parks aren't billiard-table flat, and track placement rejects
         // uneven ground ("Raise or lower land first") even a few tiles from
@@ -486,86 +505,198 @@ registerPlugin({
             }
 
             function startTest() {
-                // A ride can't enter Testing without an entrance and exit
-                // built. An earlier version put them beside the *first*
-                // station tile only, which failed on the real Manic Miner
-                // because the ride's own track occupies that spot. Try every
-                // tile along the platform, on both sides, and take the first
-                // that the game accepts.
-                // Entrance and exit are placed as a *pair* on opposite sides
-                // of one station tile, and the result is verified by reading
-                // the station back.
-                //
-                // An earlier version placed each independently, taking the
-                // first spot the game accepted for either. Both reported
-                // success, on the same side of two different station tiles,
-                // and the ride then refused to open with "Entrance not yet
-                // built" -- so an accepted placement is not proof the station
-                // actually holds one. Checking ride.stations[0] is.
-                // Every station needs its own entrance and exit, not just
-                // station 0. The real Manic Miner's track has station pieces
-                // in two separate runs, so the game builds it two stations,
-                // and an earlier version fitted out only the first and was
-                // still told "Entrance not yet built" on opening.
-                //
-                // Each pair goes on opposite sides of one station tile, and
-                // the result is verified by reading the station back: an
-                // accepted placement is not proof the station holds one.
-                var ride0 = map.getRide(rideId);
+                // Station IDs and direction are read from the completed track,
+                // not inferred from the order of pieces (a platform can wrap).
+                var ride = map.getRide(rideId);
                 var stationIds = [];
-                for (var si = 0; si < ride0.stations.length; si++) {
-                    if (ride0.stations[si] && ride0.stations[si].start) { stationIds.push(si); }
+                var byStation = {};
+                var finished = false;
+                function stop(detail, status) {
+                    if (finished) return;
+                    finished = true;
+                    fail((status || 'placement_failed') + ':station_access_' + detail);
+                }
+                function inMap(p) {
+                    return p && Number.isInteger(p.x) && Number.isInteger(p.y) &&
+                        p.x >= 0 && p.y >= 0 && p.x < map.size.x * 32 &&
+                        p.y < map.size.y * 32 && p.x %% 32 === 0 && p.y %% 32 === 0;
+                }
+                function elements(p) {
+                    return inMap(p) ? map.getTile(p.x / 32, p.y / 32).elements : [];
+                }
+                function access(stationId, isExit) {
+                    var st = map.getRide(rideId).stations[stationId];
+                    return st ? (isExit ? st.exit : st.entrance) : null;
+                }
+                function matchingElements(p, stationId, isExit) {
+                    return elements(p).filter(function (e) {
+                        // ScTileElement.object exposes entrance type (0/1).
+                        return e.type === 'entrance' && e.ride === rideId &&
+                            e.station === stationId && e.object === (isExit ? 1 : 0);
+                    });
+                }
+                function verified(p, stationId, isExit) {
+                    var actual = access(stationId, isExit);
+                    return inMap(actual) && actual.x === p.x && actual.y === p.y &&
+                        actual.z === p.z && actual.direction === p.direction &&
+                        matchingElements(p, stationId, isExit).some(function (e) {
+                            return !e.isGhost && e.baseZ === p.z && e.direction === p.direction;
+                        });
+                }
+                function clearAt(p, stationId, isExit) {
+                    return !inMap(access(stationId, isExit)) &&
+                        matchingElements(p, stationId, isExit).length === 0;
+                }
+                function event(stage, stationId, p, isExit, r, detail) {
+                    console.log('GENERIDE_ACCESS|' + JSON.stringify({
+                        stage:stage, station:stationId, point:p, is_exit:isExit,
+                        error:r ? r.error : null,
+                        message:r ? r.errorMessage || '' : '',
+                        detail:detail || ''
+                    }));
+                }
+                function act(name, p, stationId, isExit, done) {
+                    var settled = false;
+                    var args = {x:p.x, y:p.y, ride:rideId, station:stationId, isExit:isExit};
+                    if (name === 'rideentranceexitplace') args.direction = p.direction;
+                    function abort(reason, status) {
+                        if (settled || finished) return;
+                        settled = true;
+                        event(name, stationId, p, isExit, null, reason);
+                        stop(reason, status);
+                    }
+                    try {
+                        context.executeAction(name, args, function (r) {
+                            if (settled || finished) return;
+                            if (!r || !Number.isInteger(r.error)) {
+                                abort('invalid_callback'); return;
+                            }
+                            settled = true;
+                            event(name, stationId, p, isExit, r);
+                            done(r.error === 0);
+                        });
+                    } catch (e) {
+                        // A synchronous callback may already have advanced the
+                        // search. Abort on exceptions rather than hiding them.
+                        event(name, stationId, p, isExit, null, String(e));
+                        stop('action_exception');
+                        return;
+                    }
+                    if (!settled) context.setTimeout(function () {
+                        abort('callback_timeout', 'timeout');
+                    }, 500);
+                }
+                for (var si = 0; si < ride.stations.length; si++) {
+                    var st = ride.stations[si];
+                    if (st && inMap(st.start) && st.length > 0) {
+                        stationIds.push(si);
+                        byStation[si] = [];
+                    }
+                }
+                var seen = {};
+                for (var i = 0; i < stationTiles.length; i++) {
+                    var tile = stationTiles[i];
+                    elements(tile).forEach(function (e) {
+                        if (e.type !== 'track' || e.ride !== rideId || e.isGhost ||
+                            [1,2,3].indexOf(e.trackType) === -1 ||
+                            !byStation[e.station]) return;
+                        var st = ride.stations[e.station];
+                        if (e.baseZ !== st.start.z || !Number.isInteger(e.direction)) return;
+                        var key = [e.station, tile.x, tile.y].join(':');
+                        if (seen[key]) return;
+                        seen[key] = true;
+                        // Perpendicular sides point toward this platform tile.
+                        // Direction 0/2 runs along x, 1/3 along y.
+                        var sides = e.direction %% 2 === 0 ?
+                            [{x:tile.x,y:tile.y+32,direction:3,z:e.baseZ},
+                             {x:tile.x,y:tile.y-32,direction:1,z:e.baseZ}] :
+                            [{x:tile.x+32,y:tile.y,direction:2,z:e.baseZ},
+                             {x:tile.x-32,y:tile.y,direction:0,z:e.baseZ}];
+                        byStation[e.station].push(sides.filter(inMap));
+                    });
                 }
                 console.log('GENERIDE_STATIONS|count=' + stationIds.length +
                             '|ids=' + stationIds.join('.'));
-                if (stationIds.length === 0) { fail('placement_failed:no_station'); return; }
-
-                var spots = stationTiles.length ? stationTiles : [stationOrigin];
-                function sidesFor(spot) {
-                    return [
-                        [{ x: spot.x, y: spot.y + 32, direction: 3 }, { x: spot.x, y: spot.y - 32, direction: 1 }],
-                        [{ x: spot.x, y: spot.y - 32, direction: 1 }, { x: spot.x, y: spot.y + 32, direction: 3 }],
-                        [{ x: spot.x + 32, y: spot.y, direction: 2 }, { x: spot.x - 32, y: spot.y, direction: 0 }],
-                        [{ x: spot.x - 32, y: spot.y, direction: 0 }, { x: spot.x + 32, y: spot.y, direction: 2 }],
-                    ];
-                }
-                var allPairs = [];
-                for (var k = 0; k < spots.length; k++) {
-                    allPairs = allPairs.concat(sidesFor(spots[k]));
-                }
-
+                if (!stationIds.length) { stop('no_station'); return; }
+                var accepted = [];
                 fitStation(0);
 
                 function fitStation(n) {
-                    if (n >= stationIds.length) { openRide(); return; }
+                    if (finished) return;
+                    if (n >= stationIds.length) {
+                        // Check all stations again; a later action must not
+                        // silently invalidate an earlier station.
+                        if (!accepted.every(function (p) {
+                            return verified(p[0], p[2], false) && verified(p[1], p[2], true);
+                        })) { stop('final_readback_mismatch'); return; }
+                        console.log('GENERIDE_ACCESS_COMPLETE|stations=' + stationIds.join('.'));
+                        finished = true;
+                        openRide(); return;
+                    }
                     var stationId = stationIds[n];
-                    tryPair(stationId, 0, function (ok) {
-                        if (!ok) { fail('placement_failed:entrance_exit_station_' + stationId); return; }
-                        fitStation(n + 1);
+                    var groups = byStation[stationId];
+                    var spots = [];
+                    var pairs = [];
+                    var pairKeys = {};
+                    function pair(a,b) {
+                        if (a.x === b.x && a.y === b.y) return;
+                        var key = [a.x,a.y,a.direction,b.x,b.y,b.direction].join(':');
+                        if (!pairKeys[key]) { pairKeys[key] = true; pairs.push([a,b]); }
+                    }
+                    groups.forEach(function (sides) {
+                        if (sides.length === 2) { pair(sides[0],sides[1]); pair(sides[1],sides[0]); }
+                        spots = spots.concat(sides);
                     });
-                }
-
-                function tryPair(stationId, index, done) {
-                    if (index >= allPairs.length) { done(false); return; }
-                    var pair = allPairs[index];
-                    context.executeAction('rideentranceexitplace', {
-                        x: pair[0].x, y: pair[0].y, direction: pair[0].direction,
-                        ride: rideId, station: stationId, isExit: false,
-                    }, function (rEntrance) {
-                        context.executeAction('rideentranceexitplace', {
-                            x: pair[1].x, y: pair[1].y, direction: pair[1].direction,
-                            ride: rideId, station: stationId, isExit: true,
-                        }, function (rExit) {
-                            var st = map.getRide(rideId).stations[stationId];
-                            var ok = !!(st && st.entrance && st.exit);
-                            if (ok) {
-                                console.log('GENERIDE_EE|station=' + stationId + '|pair=' + index + '|ok');
-                                done(true);
+                    spots.forEach(function (a) { spots.forEach(function (b) { pair(a,b); }); });
+                    if (!pairs.length) { stop('no_candidates_station_' + stationId); return; }
+                    tryPair(0);
+                    function next(index) {
+                        // Bound stack depth even for synchronous game callbacks.
+                        context.setTimeout(function () { tryPair(index+1); }, 0);
+                    }
+                    function tryPair(index) {
+                        if (finished) return;
+                        if (index >= pairs.length) {
+                            stop('no_legal_pair_station_' + stationId); return;
+                        }
+                        var p = pairs[index], a = p[0], b = p[1];
+                        if (!clearAt(a,stationId,false) || !clearAt(b,stationId,true)) {
+                            stop('unexpected_existing_access'); return;
+                        }
+                        act('rideentranceexitplace',a,stationId,false,function (ok) {
+                            if (!ok) {
+                                if (!clearAt(a,stationId,false)) stop('rejected_entrance_changed_state');
+                                else next(index);
                                 return;
                             }
-                            tryPair(stationId, index + 1, done);
+                            if (!verified(a,stationId,false)) {
+                                event('readback',stationId,a,false,null,'entrance_mismatch');
+                                stop('entrance_readback_mismatch'); return;
+                            }
+                            act('rideentranceexitplace',b,stationId,true,function (okExit) {
+                                if (okExit) {
+                                    if (!verified(a,stationId,false) || !verified(b,stationId,true)) {
+                                        event('readback',stationId,b,true,null,'pair_mismatch');
+                                        stop('pair_readback_mismatch'); return;
+                                    }
+                                    event('verified',stationId,a,false,null);
+                                    event('verified',stationId,b,true,null);
+                                    accepted.push([a,b,stationId]);
+                                    fitStation(n+1); return;
+                                }
+                                if (!clearAt(b,stationId,true)) {
+                                    stop('rejected_exit_changed_state'); return;
+                                }
+                                act('rideentranceexitremove',a,stationId,false,function (removed) {
+                                    if (!removed || !clearAt(a,stationId,false) ||
+                                        !clearAt(b,stationId,true)) {
+                                        stop('cleanup_failed'); return;
+                                    }
+                                    next(index);
+                                });
+                            });
                         });
-                    });
+                    }
                 }
             }
 
@@ -991,7 +1122,7 @@ def score_track(
     # ride entrances that land-leveling doesn't clear, causing false
     # collisions unrelated to the track itself. (100, 100) was confirmed
     # empty (bare surface only) during development.
-    level_radius: int = 20,  # covers any track within the project's usual 30x30 max footprint
+    level_radius: int = DEFAULT_LEVEL_MARGIN,  # margin around the occupied footprint
     timeout_ticks: Optional[int] = None,  # None sizes it from the track, see _default_timeout_ticks
     process_timeout_s: float = DEFAULT_PROCESS_TIMEOUT_S,
     lift_indices: Optional[Set[int]] = None,
@@ -1003,6 +1134,7 @@ def score_track(
     from_track_design: bool = True,
     operating_mode: int = DEFAULT_OPERATING_MODE,
     lift_hill_speed: int = DEFAULT_LIFT_HILL_SPEED,
+    plugin_dir: Optional[Path] = None,
 ) -> OracleResult:
     """Build `segments` in a real, headless OpenRCT2 and run a train on it.
 
@@ -1038,8 +1170,9 @@ def score_track(
     if timeout_ticks is None:
         timeout_ticks = _default_timeout_ticks(segments)
 
-    PLUGIN_DIR.mkdir(parents=True, exist_ok=True)
-    plugin_path = PLUGIN_DIR / "generide-oracle.js"
+    plugin_dir = PLUGIN_DIR if plugin_dir is None else plugin_dir
+    plugin_dir.mkdir(parents=True, exist_ok=True)
+    plugin_path = plugin_dir / "generide-oracle.js"
     plugin_path.write_text(_build_plugin_source(
         segments, base_x_tile, base_y_tile, timeout_ticks, level_radius,
         lift_indices=lift_indices, brake_speed=brake_speed,
@@ -1077,11 +1210,31 @@ def score_track(
     actual_profile: Optional[tuple[int, int]] = None
     trace_samples: list[TraceSample] = []
     placements: dict[int, tuple[int, int, int, int]] = {}
+    access_checks: list[dict] = []
+    expected_stations: Optional[set[int]] = None
+    access_complete: Optional[set[int]] = None
     try:
         deadline = time.time() + process_timeout_s
         for line in process.stdout:
             if "GENERIDE" in line:
                 print(line.rstrip())
+            if "GENERIDE_ACCESS|" in line:
+                try:
+                    check, _ = json.JSONDecoder().raw_decode(line.split("GENERIDE_ACCESS|", 1)[1])
+                    if isinstance(check, dict):
+                        access_checks.append(check)
+                except ValueError:
+                    pass
+            if "GENERIDE_STATIONS|" in line:
+                found = re.search(r"GENERIDE_STATIONS\|count=(\d+)\|ids=([\d.]*)", line)
+                if found:
+                    ids = {int(x) for x in found.group(2).split(".") if x}
+                    if len(ids) == int(found.group(1)) and ids:
+                        expected_stations = ids
+            if "GENERIDE_ACCESS_COMPLETE|" in line:
+                found = re.search(r"GENERIDE_ACCESS_COMPLETE\|stations=([\d.]+)", line)
+                if found:
+                    access_complete = {int(x) for x in found.group(1).split(".") if x}
             if "GENERIDE_STATS" in line:
                 measurements = _parse_measurements(line) or measurements
             if "GENERIDE_TRAINS" in line:
@@ -1116,6 +1269,13 @@ def score_track(
             excitement=None, intensity=None, nausea=None,
             status="timeout", detail="no GENERIDE_RESULT line seen",
         )
+    verified_access = {
+        (c.get("station"), c.get("is_exit")) for c in access_checks
+        if c.get("stage") == "verified" and isinstance(c.get("station"), int)
+        and isinstance(c.get("is_exit"), bool)
+    }
+    access_verified = bool(expected_stations and expected_stations == access_complete and
+        verified_access == {(si, is_exit) for si in expected_stations for is_exit in (False, True)})
     # Defense in depth: an old/different plugin or malformed log that claims
     # a rating without the configuration readback cannot enter calibration.
     if result.status == "rated" and (
@@ -1129,11 +1289,31 @@ def score_track(
                    f"observed {(ran_mode, ran_speed, ran_trains, ran_cars)}",
         )
         measurements = None
+    if result.status == "rated" and not access_verified:
+        result = OracleResult(None, None, None, "placement_failed", "station_access_unverified")
+    if result.status != "rated":
+        measurements = None
+    if result.status == "rated":
+        stage = None
+    elif result.detail.startswith("fixture_"):
+        stage = "fixture"
+    elif result.detail.startswith("station_access_"):
+        stage = "station_access"
+    elif result.status == "configuration_failed":
+        stage = "configuration"
+    elif result.status == "placement_failed":
+        stage = "track_or_ride_placement"
+    elif result.status == "stalled":
+        stage = "train_stall"
+    else:
+        stage = "test_timeout"
     return replace(
         result, measurements=measurements,
         num_trains=ran_trains, cars_per_train=ran_cars,
         operating_mode=ran_mode, lift_hill_speed=ran_speed,
         trace=tuple(_assign_piece_indices(trace_samples, placements)),
+        access_checks=tuple(access_checks), station_access_verified=access_verified,
+        failure_stage=stage,
     )
 
 

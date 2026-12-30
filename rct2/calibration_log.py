@@ -45,6 +45,9 @@ class CalibrationRecord:
     error: Optional[str] = None  # set only for status == "oracle_error"
     # Optional to keep historic logs and injected test scorers readable.
     observed_profile: Optional[dict] = None
+    access_checks: Optional[list[dict]] = None
+    station_access_verified: Optional[bool] = None
+    failure_stage: Optional[str] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -88,6 +91,9 @@ class CalibrationRecord:
             stalled_at_type=result.stalled_at_type,
             measurements=measurements,
             observed_profile=observed_profile(result),
+            access_checks=list(result.access_checks) if getattr(result, 'access_checks', None) else None,
+            station_access_verified=getattr(result, 'station_access_verified', None),
+            failure_stage=getattr(result, 'failure_stage', None),
         )
 
     @classmethod
