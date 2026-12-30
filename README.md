@@ -4,11 +4,13 @@
 
 **[Try it in your browser](https://joshgarlitos.github.io/generide/)**: pick a few settings, press Go, and watch a Mine Train evolve. Nothing to install.
 
+**[Explore the project story](https://joshgarlitos.github.io/generide/portfolio.html)**: see how the system works, read experiment results, and follow the development journal.
+
 generide is a Python tool for reading, validating, generating, and evolving RollerCoaster Tycoon 2 (RCT2) track designs. It works directly with the game's `.td6` format and produces checksummed files that can be loaded into [OpenRCT2](https://openrct2.io).
 
 I started this project as a way to explore how I could generate new rides for RCT2 and get them running in the game. That turned into a much more interesting problem involving binary file formats, three-dimensional track geometry, construction rules, approximate physics, and a genetic algorithm that has to produce something the game will accept.
 
-Today, generide can evolve a Mine Train layout, export it, and run it in OpenRCT2. It scores candidates with OpenRCT2's own excitement, intensity, and nausea calculation, transcribed into Python, and it can hand a finished track to a real headless copy of the game to hear what the game itself says about it.
+Today, generide can evolve a Mine Train layout, export it, and run it in OpenRCT2. It can rank candidates with fitted estimates or OpenRCT2's rating calculations transcribed into Python, then ask a headless copy of the game to measure the resulting ride.
 
 ## Why this is an interesting problem
 
@@ -52,11 +54,11 @@ The result has to make sense at every layer. A high fitness score is not useful 
 - Draws a ride's side profile (height and speed along the track, lift and drops marked) from the same piece-by-piece walk the ride stats come from.
 - Saves every run, from the terminal or the web UI, to a run library with its request, progress, every improvement of the best ride, and what happened to the result.
 - Runs a local web UI for setting up requests, watching runs live, checking results in the headless game, installing them, and comparing runs side by side.
-- Has 760 passing tests, including regression tests against real OpenRCT2 exports.
+- Includes automated tests for construction, exports, simulation, and browser behavior. See the [test workflow](https://github.com/joshgarlitos/generide/actions/workflows/tests.yml) for results.
 
-Generated and evolved tracks have been placed and run in OpenRCT2. The default fitness still scores geometric proxies such as length, elevation changes, turn balance, and segment variety. The physics fitness turns simulated ride stats into excitement, intensity, and nausea, and it can use either the old fitted weights or the transcribed calculation from OpenRCT2's source.
+Generated and evolved tracks have been placed and run in OpenRCT2. The project supports both geometry-based proxy fitness and physics-based fitness. The browser demo uses a part-based search with physics-based fitness. The fitted rating model is the default; the ported model uses the transcribed calculation from OpenRCT2's source.
 
-The headless oracle is built and the benchmark harness can call it, though the gap between what it reports and what the game stored for a known design is not yet explained. See the [research plan](docs/research-plan.md) for where that stands.
+The automated game check builds the track in OpenRCT2 and reads the game's own ratings. It verifies the effective train configuration rather than assuming requested settings were applied. Read the [December 29 benchmark](docs/benchmarks/2026-12-29-part-rating-comparison/game-validation.md) for the comparison and its limitations, and [open research](https://github.com/joshgarlitos/generide/issues/72) for follow-up work.
 
 ## Try it
 

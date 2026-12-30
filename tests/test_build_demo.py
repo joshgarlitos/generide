@@ -100,3 +100,16 @@ def test_the_page_version_follows_the_page_files(tmp_path):
 
     (repo / "demo" / "app.js").write_text((repo / "demo" / "app.js").read_text() + "\n// edited\n")
     assert build_demo.page_version(repo) != before
+
+
+def test_portfolio_is_packaged_and_reachable_without_the_engine(tmp_path, fake_pyodide):
+    out = build_demo.build(tmp_path / "site", fake_pyodide)
+    index = (out / "index.html").read_text()
+    portfolio = (out / "portfolio.html").read_text()
+    assert 'href="portfolio.html"' in index
+    assert 'href="./"' in portfolio
+    assert 'src="featured-ride.svg"' in portfolio
+    assert (out / "portfolio.css").is_file()
+    assert "<svg" in (out / "featured-ride.svg").read_text()
+    assert "<animateMotion" not in (out / "featured-ride.svg").read_text()
+    assert "<script" not in portfolio
