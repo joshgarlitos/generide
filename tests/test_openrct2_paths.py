@@ -177,13 +177,17 @@ class TestCheck:
 
         def scorer(segments, **kwargs):
             seen["segments"] = segments
-            seen["lift_indices"] = kwargs.get("lift_indices")
+            seen.update(kwargs)
             return _oracle_result()
 
         run_check(finished_run, scorer=scorer)
         ride = td6.load(MANIC_MINER)
         assert seen["segments"] == [e.segment_type for e in ride.elements]
         assert seen["lift_indices"] == {i for i, e in enumerate(ride.elements) if e.chain_lift}
+        assert seen["operating_mode"] == ride.operating_mode
+        assert seen["lift_hill_speed"] == ride.circuits_and_lift_speed & 0x1f
+        assert seen["num_trains"] == ride.num_trains
+        assert seen["cars_per_train"] == ride.cars_per_train
 
     def test_a_scorer_that_raises_becomes_a_recorded_failure(self, game, finished_run):
         def scorer(segments, **kwargs):
@@ -210,6 +214,7 @@ class TestCheck:
     @pytest.mark.parametrize("status,words", [
         ("timeout", "time"),
         ("placement_failed", "build"),
+        ("configuration_failed", "settings"),
         ("oracle_error", "could not"),
     ])
     def test_every_failure_has_a_plain_message(self, status, words):

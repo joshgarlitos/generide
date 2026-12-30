@@ -34,7 +34,7 @@ class CalibrationRecord:
     rng_seed: Optional[int]
     timestamp: str  # UTC, ISO 8601
     segments: list[int]
-    status: str  # "rated" | "stalled" | "timeout" | "placement_failed" | "oracle_error"
+    status: str  # "rated" | "stalled" | "timeout" | "placement_failed" | "configuration_failed" | "oracle_error"
     excitement: Optional[float] = None
     intensity: Optional[float] = None
     nausea: Optional[float] = None
@@ -43,6 +43,8 @@ class CalibrationRecord:
     stalled_at_type: Optional[int] = None
     measurements: Optional[dict] = None
     error: Optional[str] = None  # set only for status == "oracle_error"
+    # Optional to keep historic logs and injected test scorers readable.
+    observed_profile: Optional[dict] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -85,6 +87,7 @@ class CalibrationRecord:
             stalled_at_index=result.stalled_at_index,
             stalled_at_type=result.stalled_at_type,
             measurements=measurements,
+            observed_profile=observed_profile(result),
         )
 
     @classmethod
@@ -106,6 +109,14 @@ class CalibrationRecord:
             status="oracle_error",
             error=str(error),
         )
+
+
+def observed_profile(result: Any) -> Optional[dict]:
+    """Persist observed settings, never inventing readbacks for older scorers."""
+    values = {field: getattr(result, field, None) for field in (
+        "operating_mode", "lift_hill_speed", "num_trains", "cars_per_train"
+    )}
+    return values if any(value is not None for value in values.values()) else None
 
 
 _MEASUREMENT_FIELDS = (

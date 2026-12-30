@@ -17,6 +17,7 @@ def test_rated_result_writes_one_line_with_rating_fields(tmp_path: Path):
         nausea=4.31,
         status="rated",
         measurements=RideMeasurements(highest_drop_height=16, max_speed=42.0),
+        operating_mode=34, lift_hill_speed=5, num_trains=1, cars_per_train=2,
     )
     record = CalibrationRecord.from_oracle_result(
         role="best", generation=10, rng_seed=123, segments=[1, 2, 3], result=result,
@@ -28,6 +29,7 @@ def test_rated_result_writes_one_line_with_rating_fields(tmp_path: Path):
     assert written.excitement == 5.21
     assert written.intensity == 6.97
     assert written.nausea == 4.31
+    assert written.observed_profile == {"operating_mode": 34, "lift_hill_speed": 5, "num_trains": 1, "cars_per_train": 2}
     assert written.measurements == {
         "highest_drop_height": 16,
         "num_drops": None,
