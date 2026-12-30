@@ -1,0 +1,40 @@
+/* Reuse the game's-inspired windows, palette and bevels. Long-form text is
+   deliberately larger than the simulator controls (design: readability). */
+.story { max-width: 1040px; display: grid; gap: var(--space-4); font-size: 16px; line-height: 1.55; }
+.story .win-body { gap: var(--space-3); }
+.story .well { padding: var(--space-4); }
+.story .well p { margin: 0 0 var(--space-3); }
+.story .well p:last-child { margin-bottom: 0; }
+.story .well a:focus-visible { outline-color: var(--lightblue-0); }
+.story .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.hero-copy { display: flex; flex-direction: column; justify-content: center; }
+.hero-copy h2 { margin: 0 0 var(--space-4); font-size: clamp(26px, 4vw, 40px); line-height: 1.16; font-weight: 700; }
+.eyebrow { font-size: 13px; color: var(--well-quiet); font-variant-numeric: tabular-nums; }
+.hero-actions { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-3); }
+.hero-actions .button { min-height: 40px; color: var(--ink-light); background: var(--green-2); font-size: 16px; font-weight: 700; }
+.hero-ride { margin: 0; align-self: center; }
+.portfolio .foot { position: static; }
+.hero-ride img { display: block; width: 100%; height: auto; border: 2px solid var(--grey-0); box-sizing: border-box; }
+.hero-ride figcaption, .note { font-size: 14px; line-height: 1.5; color: var(--well-quiet); margin-top: var(--space-2); }
+.story .feature-heading { font-size: 21px; line-height: 1.25; margin: 0 0 var(--space-3); }
+.pipeline { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 0; margin: 0; list-style-position: inside; list-style-type: decimal; gap: var(--space-4); }
+.pipeline li { padding: var(--space-3); border-left: 2px solid var(--grey-6); }
+.pipeline strong { font-size: 18px; }
+.pipeline span { display: block; margin-top: var(--space-2); }
+.comparison { display: grid; gap: var(--space-4); margin: var(--space-4) 0; }
+.comparison-row { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: start; gap: var(--space-3); }
+.measure { font-size: 14px; font-variant-numeric: tabular-nums; }
+.bar { height: 14px; margin-top: var(--space-1); background: var(--grey-10); box-shadow: inset 2px 2px 0 var(--grey-7); }
+.bar > span { display: block; width: var(--portion); height: 100%; }
+.bar .fitted { background: var(--bordeaux-3); }
+.bar .ported { background: var(--darkgreen-3); }
+.journal { display: grid; gap: var(--space-4); }
+.journal article + article { border-top: 2px solid var(--grey-8); padding-top: var(--space-4); }
+@media (max-width: 680px) {
+  .story { padding: var(--space-2); }
+  .story .hero, .pipeline { grid-template-columns: minmax(0,1fr); }
+  .comparison-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .comparison-row > strong { grid-column: 1 / -1; }
+  .story .well { padding: var(--space-3); }
+  .portfolio .toolgroup { flex-wrap: wrap; }
+}

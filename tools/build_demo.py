@@ -30,7 +30,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DEMO = REPO / "demo"
 
-PAGE_FILES = ("index.html", "app.js", "worker.js", "demo.css")
+PAGE_FILES = (
+    "index.html", "app.js", "worker.js", "demo.css",
+    "portfolio.html", "portfolio.css", "featured-ride.svg",
+)
 SHARED_CSS = ("tokens.css", "style.css")
 # The isometric ride view, drawn by the same script as in the local web UI.
 SHARED_JS = ("iso-view.js",)
