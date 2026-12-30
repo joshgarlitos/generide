@@ -418,14 +418,17 @@ class PhysicsFitness:
     generide builds because it applies the requirement thresholds that divide
     ratings.
 
-    It defaults to False because being the better predictor did not make it
-    the better search target. Over five seeds at 120 generations the two
-    produced statistically indistinguishable rides, with the ported model
-    marginally lower on drop height, speed, and its own excitement score. Why
-    is unresolved; the obvious explanation, that the thresholds flatten the
-    landscape, is measurably false, since ported excitement across random
-    tracks has a wider spread than the fitted model's. See docs/devlog.md
-    (2026-08-08).
+    The default remains False pending an explicit release decision. At the
+    2026-12-29 pinned baseline, each search scorer produced 25/25 simulated-
+    completing tracks meeting all five modeled requirements. The common ported
+    rating model slightly favored the fitted search (median 4.44 vs 4.40).
+    Independent OpenRCT2 0.5.3 validation with verified exported settings
+    rated 24 fitted / 25 ported designs; mean actual excitement was 4.28 vs
+    5.17, and actual intensity exceeded 9 for 19/24 vs 5/25. Median actual
+    excitement was comparable. Ported is the leading candidate to reduce bad
+    rides; ordinary TD6 placement and the unresolved entrance/exit failure
+    require follow-up. See docs/benchmarks/2026-12-29-part-rating-comparison/
+    game-validation.md; do not mistake common-model scores for game ratings.
     """
 
     def __init__(

@@ -1,0 +1,220 @@
+{
+  "fitted": {
+    "n": 25,
+    "valid": 25,
+    "completed": 25,
+    "playable": 25,
+    "all_five_requirements": 25,
+    "requirements": {
+      "drop": 25,
+      "speed": 25,
+      "drop_count": 25,
+      "negative_g": 25,
+      "length": 25
+    },
+    "mean_basic_requirements": 3,
+    "mean_all_requirements": 5,
+    "mean_drop": 18.72,
+    "mean_mph": 35.965875365301706,
+    "mean_length": 524.231487330409,
+    "mean_e": 4.4872,
+    "median_e": 4.44,
+    "min_e": 4.23,
+    "max_e": 4.96,
+    "sd_e": 0.15224760534515253,
+    "mean_i": 6.42,
+    "mean_n": 3.97,
+    "unique_layouts": 25
+  },
+  "ported": {
+    "n": 25,
+    "valid": 25,
+    "completed": 25,
+    "playable": 25,
+    "all_five_requirements": 25,
+    "requirements": {
+      "drop": 25,
+      "speed": 25,
+      "drop_count": 25,
+      "negative_g": 25,
+      "length": 25
+    },
+    "mean_basic_requirements": 3,
+    "mean_all_requirements": 5,
+    "mean_drop": 13.92,
+    "mean_mph": 31.080965900587042,
+    "mean_length": 506.9742976178574,
+    "mean_e": 4.4448,
+    "median_e": 4.4,
+    "min_e": 4.31,
+    "max_e": 4.79,
+    "sd_e": 0.13181805642627267,
+    "mean_i": 5.9856,
+    "mean_n": 3.7832,
+    "unique_layouts": 25
+  },
+  "paired": {
+    "n": 25,
+    "ported_wins": 8,
+    "ties": 0,
+    "fitted_wins": 17,
+    "mean_difference": -0.0424,
+    "median_difference": -0.07,
+    "bootstrap_95_mean_difference": [
+      -0.13,
+      0.05040000000000001
+    ],
+    "scores": [
+      {
+        "seed": 1,
+        "fitted": 4.54,
+        "ported": 4.39,
+        "difference": -0.15
+      },
+      {
+        "seed": 2,
+        "fitted": 4.39,
+        "ported": 4.79,
+        "difference": 0.4
+      },
+      {
+        "seed": 3,
+        "fitted": 4.42,
+        "ported": 4.31,
+        "difference": -0.11
+      },
+      {
+        "seed": 4,
+        "fitted": 4.55,
+        "ported": 4.47,
+        "difference": -0.08
+      },
+      {
+        "seed": 5,
+        "fitted": 4.3,
+        "ported": 4.46,
+        "difference": 0.16
+      },
+      {
+        "seed": 6,
+        "fitted": 4.45,
+        "ported": 4.41,
+        "difference": -0.04
+      },
+      {
+        "seed": 7,
+        "fitted": 4.39,
+        "ported": 4.4,
+        "difference": 0.01
+      },
+      {
+        "seed": 8,
+        "fitted": 4.66,
+        "ported": 4.38,
+        "difference": -0.28
+      },
+      {
+        "seed": 9,
+        "fitted": 4.96,
+        "ported": 4.39,
+        "difference": -0.57
+      },
+      {
+        "seed": 10,
+        "fitted": 4.42,
+        "ported": 4.31,
+        "difference": -0.11
+      },
+      {
+        "seed": 11,
+        "fitted": 4.23,
+        "ported": 4.76,
+        "difference": 0.53
+      },
+      {
+        "seed": 12,
+        "fitted": 4.41,
+        "ported": 4.55,
+        "difference": 0.14
+      },
+      {
+        "seed": 13,
+        "fitted": 4.52,
+        "ported": 4.45,
+        "difference": -0.07
+      },
+      {
+        "seed": 14,
+        "fitted": 4.5,
+        "ported": 4.31,
+        "difference": -0.19
+      },
+      {
+        "seed": 15,
+        "fitted": 4.38,
+        "ported": 4.68,
+        "difference": 0.3
+      },
+      {
+        "seed": 16,
+        "fitted": 4.38,
+        "ported": 4.39,
+        "difference": 0.01
+      },
+      {
+        "seed": 17,
+        "fitted": 4.51,
+        "ported": 4.35,
+        "difference": -0.16
+      },
+      {
+        "seed": 18,
+        "fitted": 4.41,
+        "ported": 4.37,
+        "difference": -0.04
+      },
+      {
+        "seed": 19,
+        "fitted": 4.39,
+        "ported": 4.36,
+        "difference": -0.03
+      },
+      {
+        "seed": 20,
+        "fitted": 4.44,
+        "ported": 4.4,
+        "difference": -0.04
+      },
+      {
+        "seed": 21,
+        "fitted": 4.59,
+        "ported": 4.4,
+        "difference": -0.19
+      },
+      {
+        "seed": 22,
+        "fitted": 4.59,
+        "ported": 4.31,
+        "difference": -0.28
+      },
+      {
+        "seed": 23,
+        "fitted": 4.58,
+        "ported": 4.44,
+        "difference": -0.14
+      },
+      {
+        "seed": 24,
+        "fitted": 4.4,
+        "ported": 4.57,
+        "difference": 0.17
+      },
+      {
+        "seed": 25,
+        "fitted": 4.77,
+        "ported": 4.47,
+        "difference": -0.3
+      }
+    ]
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "control-original.json": {
+    "control": "manic_miner_test",
+    "requested_num_trains": 1,
+    "requested_cars_per_train": 2,
+    "elapsed_s": 10.738740791995951,
+    "excitement": 3.12,
+    "intensity": 3.48,
+    "nausea": 2.55,
+    "status": "rated",
+    "detail": "",
+    "stalled_at_index": null,
+    "stalled_at_type": null,
+    "measurements": {
+      "highest_drop_height": 10,
+      "num_drops": 6,
+      "num_lift_hills": 1,
+      "max_speed": 37,
+      "average_speed": 14,
+      "ride_length": 710,
+      "ride_time": 83,
+      "total_air_time": 2.37,
+      "max_positive_vertical_gs": 2.67,
+      "max_negative_vertical_gs": -0.86,
+      "max_lateral_gs": 1.55
+    },
+    "num_trains": 3,
+    "cars_per_train": 4,
+    "trace": []
+  },
+  "control-corrected-trains.json": {
+    "control": "manic_miner_test",
+    "requested_num_trains": 1,
+    "requested_cars_per_train": 2,
+    "elapsed_s": 9.712984792000498,
+    "excitement": 3.04,
+    "intensity": 3.39,
+    "nausea": 2.51,
+    "status": "rated",
+    "detail": "",
+    "stalled_at_index": null,
+    "stalled_at_type": null,
+    "measurements": {
+      "highest_drop_height": 10,
+      "num_drops": 6,
+      "num_lift_hills": 1,
+      "max_speed": 36,
+      "average_speed": 13,
+      "ride_length": 707,
+      "ride_time": 92,
+      "total_air_time": 1.5,
+      "max_positive_vertical_gs": 2.65,
+      "max_negative_vertical_gs": -0.87,
+      "max_lateral_gs": 1.35
+    },
+    "num_trains": 1,
+    "cars_per_train": 2,
+    "trace": []
+  },
+  "control-export-settings.json": {
+    "excitement": 3.06,
+    "intensity": 3.44,
+    "nausea": 2.53,
+    "status": "rated",
+    "detail": "",
+    "stalled_at_index": null,
+    "stalled_at_type": null,
+    "measurements": {
+      "highest_drop_height": 10,
+      "num_drops": 6,
+      "num_lift_hills": 1,
+      "max_speed": 36,
+      "average_speed": 13,
+      "ride_length": 707,
+      "ride_time": 87,
+      "total_air_time": 1.53,
+      "max_positive_vertical_gs": 2.65,
+      "max_negative_vertical_gs": -0.94,
+      "max_lateral_gs": 1.36
+    },
+    "num_trains": 1,
+    "cars_per_train": 2,
+    "trace": [],
+    "elapsed_s": 9.13,
+    "actual_mode": 34,
+    "actual_lift_speed": 5,
+    "total_cars": 2,
+    "readback_match": true,
+    "requested_mode": 34,
+    "requested_lift_speed": 5,
+    "requested_num_trains": 1,
+    "requested_cars_per_train": 2
+  },
+  "export-checks.json": [
+    {
+      "seed": 9,
+      "method": "fitted",
+      "status": "export_roundtrip_ok",
+      "mode": 34,
+      "trains": 1,
+      "cars": 2,
+      "lift_speed": 5,
+      "sha256": "9a427afebe46a37372301401d9bdb43c8e2bd7eac46547666a80fbc83d7f7a6e"
+    },
+    {
+      "seed": 9,
+      "method": "ported",
+      "status": "export_roundtrip_ok",
+      "mode": 34,
+      "trains": 1,
+      "cars": 2,
+      "lift_speed": 5,
+      "sha256": "4790b0ce872beef44882fd17071874c50694481940f3b0decfcfb82e26b4934f"
+    },
+    {
+      "seed": 22,
+      "method": "fitted",
+      "status": "export_roundtrip_ok",
+      "mode": 34,
+      "trains": 1,
+      "cars": 2,
+      "lift_speed": 5,
+      "sha256": "f928f4ffbd9514b3b6b0a5d5667138d04f022da4fcde37adad5f757216df8a4d"
+    },
+    {
+      "seed": 22,
+      "method": "ported",
+      "status": "export_roundtrip_ok",
+      "mode": 34,
+      "trains": 1,
+      "cars": 2,
+      "lift_speed": 5,
+      "sha256": "d3c60d4261f65e77f1dd389766f28d8a427e0ce5b4dafaf34a07fee94fdc2596"
+    }
+  ],
+  "headless_td6_import": {
+    "status": "timeout",
+    "installed_files": [],
+    "normal_ui_placement_verified": false
+  }
+}
