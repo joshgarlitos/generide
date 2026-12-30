@@ -29,6 +29,7 @@ PROFILE = dict(operating_mode=34, lift_hill_speed=5, num_trains=1, cars_per_trai
 VERSION = "0.5.3"
 BUILD = "f503f57"
 MAP_SIZE = 128
+LEVEL_MARGIN = 3
 ORIGINS = [(100, 90), (90, 90), (90, 80), (100, 100)]
 EXPECTED = {(seed, method) for seed in range(1, 26) for method in ("fitted", "ported")}
 
@@ -86,7 +87,7 @@ def archived_designs(path=ARCHIVE):
 
 def footprint_fits(segments, origin, size=MAP_SIZE):
     return all(0 < x < size-1 and 0 < y < size-1
-               for x,y in oracle._tiles_to_level(segments,*origin))
+               for x,y in oracle._tiles_to_level(segments,*origin,margin=LEVEL_MARGIN))
 
 
 def common_origin(designs):
@@ -112,7 +113,7 @@ def manifest(args, designs):
                 binary_sha256=digest(args.binary.read_bytes()), park_sha256=digest(args.park.read_bytes()),
                 profile_config_sha256=digest((args.profile_template/"config.ini").read_bytes()),
                 archive_sha256=digest(ARCHIVE.read_bytes()), vehicle=oracle.MINE_TRAIN_OBJECT_IDENTIFIER,
-                profile=PROFILE, map_size=MAP_SIZE, origin=common_origin(designs),
+                profile=PROFILE, map_size=MAP_SIZE, level_margin=LEVEL_MARGIN, origin=common_origin(designs),
                 design_hashes={f"{s}:{m}":digest(canonical(d).encode()) for (s,m),d in designs.items()})
 
 
@@ -158,7 +159,7 @@ def replay(args, d, spec, repeat, log_path):
                 result=asdict(oracle.score_track(d["segments"], park=park, binary=str(wrapper),
                      plugin_dir=profile/"plugin", lift_indices=set(d["lift_indices"]),
                      base_x_tile=spec["origin"][0],base_y_tile=spec["origin"][1],
-                     process_timeout_s=90,**PROFILE))
+                     level_radius=spec["level_margin"],process_timeout_s=90,**PROFILE))
             except Exception as e:
                 result=dict(status="oracle_error",detail=type(e).__name__,failure_stage="process",
                             excitement=None,intensity=None,nausea=None)
