@@ -76,6 +76,8 @@ STALL_TICKS = 1200
 # --oracle-calibrate CLI flag) should multiply by this constant rather than
 # hardcoding the number, so the two stay in sync.
 DEFAULT_PROCESS_TIMEOUT_S = 90.0
+# Grow the exact occupied footprint rather than a 20-tile box around it.
+DEFAULT_LEVEL_MARGIN = 3
 
 # Pieces are placed the way the game places a loaded design. This module places
 # a ride one piece at a time through the scripting API's `trackplace` action,
@@ -187,7 +189,7 @@ def _joint_heights(segments: list[int]) -> list[int]:
 
 
 def _tiles_to_level(
-    segments: list[int], base_x_tile: int, base_y_tile: int, margin: int = 3,
+    segments: list[int], base_x_tile: int, base_y_tile: int, margin: int = DEFAULT_LEVEL_MARGIN,
 ) -> list[list[int]]:
     """Tiles the track covers, plus `margin`, in tile coordinates.
 
@@ -1120,7 +1122,7 @@ def score_track(
     # ride entrances that land-leveling doesn't clear, causing false
     # collisions unrelated to the track itself. (100, 100) was confirmed
     # empty (bare surface only) during development.
-    level_radius: int = 20,  # covers any track within the project's usual 30x30 max footprint
+    level_radius: int = DEFAULT_LEVEL_MARGIN,  # margin around the occupied footprint
     timeout_ticks: Optional[int] = None,  # None sizes it from the track, see _default_timeout_ticks
     process_timeout_s: float = DEFAULT_PROCESS_TIMEOUT_S,
     lift_indices: Optional[Set[int]] = None,

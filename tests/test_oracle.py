@@ -408,3 +408,12 @@ def test_rated_result_without_verified_access_is_rejected(monkeypatch):
     assert result.failure_stage == "station_access"
     assert result.excitement is None
     assert result.station_access_verified is False
+
+
+def test_default_level_margin_covers_footprint_without_old_oversized_buffer():
+    import inspect
+    assert inspect.signature(oracle.score_track).parameters["level_radius"].default == 3
+    ride = td6.load("data/sample_rides/manic_miner_test.td6")
+    segments = [el.segment_type for el in ride.elements]
+    assert all(0 < x < 127 and 0 < y < 127
+               for x, y in oracle._tiles_to_level(segments, 100, 100))
