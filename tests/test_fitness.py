@@ -324,8 +324,8 @@ class TestNoSiteIsUnchanged:
 
         assert ProxyFitness().evaluate(segments) == 521.0
         assert ProxyFitness(max_width=10, max_depth=10).evaluate(segments) == -9609.0
-        assert PhysicsFitness().evaluate(segments) == pytest.approx(58.06345406047892)
-        assert PhysicsFitness(max_width=12, max_depth=12).evaluate(segments) == pytest.approx(
+        assert PhysicsFitness(ported_ratings=False).evaluate(segments) == pytest.approx(58.06345406047892)
+        assert PhysicsFitness(max_width=12, max_depth=12, ported_ratings=False).evaluate(segments) == pytest.approx(
             8.063454060478918
         )
 
@@ -333,7 +333,7 @@ class TestNoSiteIsUnchanged:
         "make_fitness, best_fitness, length",
         [
             (ProxyFitness, 213.0, 52),
-            (PhysicsFitness, 50.755167563106426, 64),
+            (lambda: PhysicsFitness(ported_ratings=False), 50.755167563106426, 64),
         ],
     )
     def test_a_seeded_run_finds_the_same_best_ride(self, make_fitness, best_fitness, length):
@@ -388,7 +388,7 @@ class TestSiteFitness:
 
         assert ProxyFitness(max_width=10, max_depth=10).evaluate(segments) == -9609.0
         assert ProxyFitness(max_width=10, max_depth=10, site=site).evaluate(segments) == 521.0
-        assert PhysicsFitness(max_width=12, max_depth=12, site=site).evaluate(
+        assert PhysicsFitness(max_width=12, max_depth=12, site=site, ported_ratings=False).evaluate(
             segments
         ) == pytest.approx(58.06345406047892)
 

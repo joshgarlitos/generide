@@ -153,9 +153,12 @@ def _summary(
     max_width: Optional[int],
     max_depth: Optional[int],
     site_path: Optional[str] = None,
+    rating_model: str = settings.LEGACY_RATING_MODEL,
 ):
     site = runrecord.site_from_path(site_path)
-    return runrecord.ride_summary(list(segments), max_width, max_depth, site=site)
+    return runrecord.ride_summary(
+        list(segments), max_width, max_depth, site=site, rating_model=rating_model,
+    )
 
 
 def _epoch(stamp: Optional[str]) -> Optional[float]:
@@ -192,7 +195,9 @@ def _final_result(record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """The finished run's ride summary, as the CLI saved it, if it has one."""
     result = record.get("result")
     if result and "stats" in result:
-        return dict(result, generation=record.get("generations_run"))
+        return dict(result, generation=record.get("generations_run"),
+                    rating_model=(record.get("request") or {}).get(
+                        "rating_model", settings.LEGACY_RATING_MODEL))
     return None
 
 
@@ -204,7 +209,7 @@ def _best_summary(run: runrecord.Run) -> Optional[Dict[str, Any]]:
     latest = run.improvements[-1]
     summary = dict(_summary(
         tuple(latest["segments"]), request.get("max_width"), request.get("max_depth"),
-        request.get("site"),
+        request.get("site"), request.get("rating_model", settings.LEGACY_RATING_MODEL),
     ))
     summary["fitness"] = latest.get("fitness")
     summary["generation"] = latest.get("generation")
@@ -446,6 +451,8 @@ def compare(runs: Sequence[runrecord.Run]) -> Dict[str, Any]:
         values = [(r.record.get("request") or {}).get(s.key) for r in runs]
         if s.key == "seed":
             values = [r.record.get("seed") for r in runs]
+        elif s.key == "rating_model":
+            values = [v if v is not None else settings.LEGACY_RATING_MODEL for v in values]
         inputs.append({
             "key": s.key, "label": s.label, "values": values,
             "display": [_input_display(s, v) for v in values],

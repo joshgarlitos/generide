@@ -110,7 +110,8 @@ def saved_run(seed=5, segments=None, status="completed", with_ride=True, **reque
                                            "best_fitness": float(gen)})
     runrecord.append_improvement(run_id, {"generation": 3, "time": t, "fitness": 3.0,
                                           "segments": segments})
-    summary = runrecord.ride_summary(segments, values["max_width"], values["max_depth"])
+    summary = runrecord.ride_summary(segments, values["max_width"], values["max_depth"],
+                                     rating_model=values["rating_model"])
     summary.update(fitness=3.0, stopped_early=False, exported=with_ride)
     if with_ride:
         (runrecord.run_dir(run_id) / "best.td6").write_bytes(MANIC_MINER.read_bytes())
@@ -319,6 +320,23 @@ class TestStatus:
         assert rerun["values"]["seed"] == 77
         assert rerun["values"]["generations"] == 40
         assert rerun["values"]["target_intensity"] == {"min": 3.0, "max": 6.0}
+        assert rerun["values"]["rating_model"] == "ported"
+
+    def test_legacy_run_rerun_and_live_summary_use_fitted(self, app):
+        run_id = saved_run(seed=77, rating_model="fitted")
+        path = runrecord.run_dir(run_id) / runrecord.RUN_FILE
+        record = runrecord.load_record(run_id)
+        record["request"].pop("rating_model")
+        record["result"] = None
+        path.write_text(json.dumps(record))
+        rerun = call(app, "GET", f"/api/runs/{run_id}/rerun").json()
+        assert rerun["values"]["rating_model"] == "fitted"
+        best = call(app, "GET", f"/api/runs/{run_id}").json()["run"]["best"]
+        assert best["rating_model"] == "fitted"
+        other = saved_run(seed=78, rating_model="ported")
+        comparison = call(app, "GET", f"/api/compare?ids={run_id},{other}").json()
+        row = next(r for r in comparison["inputs"] if r["key"] == "rating_model")
+        assert row["values"] == ["fitted", "ported"] and row["changed"]
 
 
 class TestCompare:

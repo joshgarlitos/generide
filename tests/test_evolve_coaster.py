@@ -233,7 +233,7 @@ class TestRunRecord:
         assert rec["request"]["seed"] == rec["seed"]
 
     @pytest.mark.parametrize("args,digest", [
-        (["-g", "10", "-p", "12", "--rng-seed", "21", "--fitness", "physics"],
+        (["-g", "10", "-p", "12", "--rng-seed", "21", "--fitness", "physics", "--rating-model", "fitted"],
          "bc8e533a824ab43c2528ef0b5cc5944da74ebcb22194ae1aa69803c265408dfe"),
         (["-g", "10", "-p", "12", "--rng-seed", "8", "--fitness", "proxy"],
          "ea66397ce324ec402223e84ad0637883a32da8e42f1df02b169a2f7b4434533b"),

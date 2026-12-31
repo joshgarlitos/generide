@@ -47,7 +47,8 @@ VISIBLE = (
 
 # Fixed for every page run. Physics scoring is what rating windows need and
 # what produces real drops; parts is the CLI's default genome.
-FIXED = {"fitness": "physics", "genome": "parts", "mutation_rate": 0.1}
+FIXED = {"fitness": "physics", "genome": "parts", "mutation_rate": 0.1,
+         "rating_model": settings.DEFAULT_RATING_MODEL}
 
 # Run size and the starting seed, from measurements (docs/devlog.md,
 # 2026-10-03). 25 generations of 25 is the largest size whose slowest
@@ -117,6 +118,7 @@ def _window(value: Optional[List[float]]):
 
 def ride_result(
     segments: List[int], max_width: Optional[int], max_depth: Optional[int], site=None,
+    rating_model: str = settings.DEFAULT_RATING_MODEL,
 ) -> Dict[str, Any]:
     """Pictures, summary, and .td6 bytes for one ride.
 
@@ -124,7 +126,7 @@ def ride_result(
     never exports one. With a site, the summary says whether the ride fits it
     and every picture draws it.
     """
-    summary = runrecord.ride_summary(segments, max_width, max_depth, site=site)
+    summary = runrecord.ride_summary(segments, max_width, max_depth, site=site, rating_model=rating_model)
     data = None
     if summary["valid"]:
         ride = create_ride_from_segments(list(segments), TEMPLATE)
@@ -187,7 +189,7 @@ def run(
         intensity=_window(values["target_intensity"]),
         nausea=_window(values["target_nausea"]),
     )
-    fitness_fn = PhysicsFitness.from_request(request)
+    fitness_fn = PhysicsFitness.from_request(request, ported_ratings=values["rating_model"] == "ported")
     start = create_hill_circuit(station_length=values["station_length"])
 
     history: List[float] = []
@@ -196,7 +198,7 @@ def run(
     best_sent: Dict[str, Any] = {}
 
     def send_best(generation: int, individual) -> None:
-        payload = ride_result(individual.segments, values["max_width"], values["max_depth"])
+        payload = ride_result(individual.segments, values["max_width"], values["max_depth"], rating_model=values["rating_model"])
         payload.update(
             generation=generation,
             fitness=individual.fitness,
@@ -244,7 +246,7 @@ def run(
         }
     else:
         # A best bred in the last generation only shows up here, as in the CLI.
-        result = ride_result(best.segments, values["max_width"], values["max_depth"])
+        result = ride_result(best.segments, values["max_width"], values["max_depth"], rating_model=values["rating_model"])
         emit("best", dict(
             result, generation=stats.generations, fitness=best.fitness,
             cli_args=settings.cli_args(values),

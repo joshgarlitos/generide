@@ -14,7 +14,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from rct2 import physics, render, runrecord, settings, td6
+from rct2 import physics, ratings, render, runrecord, settings, td6
 from rct2.construction import default_lift_indices, validate_for_request
 from rct2.evolution import evolve, evolve_parts, site_ride_tracker
 from rct2.fitness import CoasterRequest, PhysicsFitness, ProxyFitness
@@ -138,6 +138,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["proxy", "physics"],
         default="proxy",
         help="Fitness function: geometric proxy or physics simulation (default: proxy)",
+    )
+    parser.add_argument(
+        "--rating-model",
+        choices=ratings.RATING_MODELS,
+        default=ratings.DEFAULT_RATING_MODEL,
+        help="Rating estimate and physics search model (default: ported; fitted for old runs)",
     )
     parser.add_argument(
         "--genome",
@@ -383,7 +389,7 @@ def main():
     )
 
     if args.fitness == "physics":
-        fitness_fn = PhysicsFitness.from_request(request)
+        fitness_fn = PhysicsFitness.from_request(request, ported_ratings=args.rating_model == "ported")
     else:
         fitness_fn = ProxyFitness(
             max_width=request.max_width, max_depth=request.max_depth, site=request.site
@@ -535,7 +541,7 @@ def main():
 
     if args.fitness == "physics":
         ride_stats = physics.simulate(best.segments)
-        ratings = physics.rate(ride_stats)
+        rating_values = ratings.estimate(ride_stats, best.segments, args.rating_model)
         print(f"  Simulated max speed: {ride_stats.max_speed:.1f} m/s")
         print(f"  Drops: {ride_stats.drop_count} "
               f"(total {ride_stats.total_drop_height:.0f} height units)")
@@ -543,8 +549,8 @@ def main():
               f"lateral g: {ride_stats.max_lateral_g:.2f}")
         print(f"  Circuit completed: {ride_stats.completed}")
         print(
-            f"  Approx ratings: excitement={ratings.excitement:.2f}, "
-            f"intensity={ratings.intensity:.2f}, nausea={ratings.nausea:.2f}"
+            f"  Approx ratings: excitement={rating_values.excitement:.2f}, "
+            f"intensity={rating_values.intensity:.2f}, nausea={rating_values.nausea:.2f} ({args.rating_model} model)"
         )
 
     # Validate the best track
@@ -569,6 +575,7 @@ def main():
     if run_id is not None:
         summary = runrecord.ride_summary(
             best.segments, args.max_width, args.max_depth, site=site,
+            rating_model=args.rating_model,
         )
         summary.update(
             fitness=best.fitness,
@@ -579,6 +586,7 @@ def main():
             summary["fitting_ride"] = dict(
                 runrecord.ride_summary(
                     fitting.segments, args.max_width, args.max_depth, site=site,
+                    rating_model=args.rating_model,
                 ),
                 track=list(fitting.segments),
                 playable=fitting.playable,

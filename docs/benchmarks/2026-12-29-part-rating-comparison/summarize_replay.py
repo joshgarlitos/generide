@@ -10,10 +10,10 @@ import replay_game as replay
 METRICS = ("excitement", "intensity", "nausea")
 
 
-def summarize(completed):
-    if any((k,1) not in completed for k in replay.EXPECTED):
+def summarize(completed, expected=replay.EXPECTED):
+    if any((k,1) not in completed for k in expected):
         raise ValueError("comparison requires all 50 attempts")
-    rows = {k:completed[k,1] for k in replay.EXPECTED}
+    rows = {k:completed[k,1] for k in expected}
     groups = {}
     for method in ("fitted","ported"):
         submitted = [r for k,r in sorted(rows.items()) if k[1]==method]
@@ -37,7 +37,7 @@ def summarize(completed):
             nausea_gt7=sum(r["nausea"]>7 for r in rated),
             lateral_g_residuals=dict(n=len(lateral),mean=st.mean(lateral) if lateral else None,
                                     mean_absolute=st.mean(map(abs,lateral)) if lateral else None))
-    pairs=[(rows[s,"fitted"],rows[s,"ported"]) for s in range(1,26)
+    pairs=[(rows[s,"fitted"],rows[s,"ported"]) for s in sorted({k[0] for k in expected})
            if rows[s,"fitted"]["status"]==rows[s,"ported"]["status"]=="rated"]
     diffs={name:[round(b[name]-a[name],8) for a,b in pairs] for name in METRICS}
     rng=random.Random(72)
@@ -71,12 +71,19 @@ def summarize(completed):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("results",type=Path)
+    p.add_argument("--archive",type=Path,default=replay.ARCHIVE)
+    p.add_argument("--first-seed",type=int,default=1)
     args=p.parse_args()
+    expected={(seed, method) for seed in range(args.first_seed,args.first_seed+25)
+              for method in ("fitted","ported")}
+    smoke_seeds=(9,22) if args.first_seed==1 else (args.first_seed,args.first_seed+1)
     spec=json.loads((args.results/"manifest.json").read_text())
-    completed=replay.load_completed(args.results/"attempts.jsonl",spec,replay.archived_designs())
-    if not replay.smoke_passed(completed):
+    if spec["archive_sha256"] != replay.digest(args.archive.read_bytes()):
+        raise ValueError("archive hash does not match the manifest")
+    completed=replay.load_completed(args.results/"attempts.jsonl",spec,replay.archived_designs(args.archive,expected))
+    if not replay.smoke_passed(completed,smoke_seeds):
         raise ValueError("smoke gate failed")
-    print(json.dumps(summarize(completed),indent=2,allow_nan=False))
+    print(json.dumps(summarize(completed,expected),indent=2,allow_nan=False))
 
 
 if __name__=="__main__":
