@@ -8,7 +8,14 @@ The [previous holdout](../2026-12-30-ported-default-validation/README.md) used t
 
 **Force estimation:** all 50 estimates were too low. Mean absolute error was 0.234g (range of signed error −0.302 to −0.135g); the game was above the 2.80g penalty threshold 25 times but the simulation predicted this nine times. Above 3.10g, it missed five of nine. Both game breakpoints are strict comparisons, not physical ride safety thresholds.
 
-Every simulated peak came from an unbanked three-tile quarter turn (49 right, one left), with factor 59. The ratio of measured to simulated peak lateral force is tightly grouped: 1.089–1.100, median 1.094. The game's reported maximum speed is also greater than simulated maximum speed on all 50 (ratio 1.061–1.101, median 1.091). The [game's per-tick G-force calculation](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/ride/Vehicle.cpp#L1103-L1126) uses raw velocity and the piece's lateral-factor function; it [smooths adjacent tick measurements before tracking the maximum](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/ride/Vehicle.cpp#L472-L492). This is consistent with a speed-model difference but does not prove which element, tick or speed conversion accounts for it. Do not multiply force by 1.094 based on these data. Diagnose the speed trajectory in a disposable game test before proposing a shared physics change.
+Every simulated peak came from an unbanked three-tile quarter turn (49 right, one left), with factor 59. The ratio of measured to simulated peak lateral force is tightly grouped: 1.089–1.100, median 1.094. The game's reported maximum speed is also greater than simulated maximum speed on all 50 (ratio 1.061–1.101, median 1.091). The [game's per-tick G-force calculation](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/ride/Vehicle.cpp#L1103-L1126) uses raw velocity and the piece's lateral-factor function; it [smooths adjacent tick measurements before tracking the maximum](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/ride/Vehicle.cpp#L472-L492). The first diagnostic suggested a speed-model difference. We then replayed a known-good control and both versions of seeds 34 and 35 in the exact same isolated fixture with per-tick speed sampling. All five reproduced the archived game ratings and effective settings. On the simulated peak piece, the measured raw velocity is higher in every case; applying the game's factor-59 formula to that velocity gives a force within 0.01–0.02g of the measured lap maximum. The evidence identifies underestimated speed at the same turn, not a wrong turn factor. The underlying speed-model cause remains unproven; changing shared coasting/gravity would expand the scope. Do not multiply force by 1.094 based on these data.
+
+| Seed and model | Simulated peak speed (m/s) | Game max sampled speed on same piece (m/s) | G from sampled raw velocity | Game peak G |
+| --- | ---: | ---: | ---: | ---: |
+| 34, fitted | 16.65 | 18.39 | 3.03 | 3.01 |
+| 34, ported | 17.36 | 19.19 | 3.16 | 3.14 |
+| 35, fitted | 18.03 | 19.93 | 3.29 | 3.27 |
+| 35, ported | 13.06 | 14.31 | 2.36 | 2.35 |
 
 **Rating calculation:** the Mine Train descriptor includes an excessive lateral-G modifier, defined in Generide's `MINE_TRAIN` table but previously not applied. In [OpenRCT2 f503f57](https://github.com/OpenRCT2/OpenRCT2/blob/f503f57/src/openrct2/ride/RideRatings.cpp#L2063-L2098), the lower penalty begins strictly above 2.80g; above 3.10g the larger penalty replaces it. It adds intensity/nausea and removes some excitement in the upper tier, before the general intensity-driven excitement adjustment. The proposed correction uses this source behavior rather than a fitted coefficient. The boundary regression tests failed above the thresholds before the change and now pass.
 
@@ -34,4 +41,5 @@ Pre-agreed gates: all 50 rated with verified settings; both sides of both force 
 
 - [Archived force diagnostic](archive-diagnostic.json)
 - [Penalty comparison, including measured G diagnostic](archive-penalty-comparison.json)
+- [Archived per-piece speed trace summary](archived-trace-summary.json) · exact five replays; raw trace digest and [reproduction script](trace_archived.py) retained.
 - [Planning PR #94](https://github.com/joshgarlitos/generide/pull/94)
