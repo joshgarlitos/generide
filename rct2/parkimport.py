@@ -53,8 +53,12 @@ def _sha(value, label):
 
 
 def _digest(path):
+    # Keep the reader compatible with the project\'s Python 3.9 CI runtime.
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _validate_dump(data, expected_bounds=None):
