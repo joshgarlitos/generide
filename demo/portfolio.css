@@ -38,3 +38,21 @@
   .story .well { padding: var(--space-3); }
   .portfolio .toolgroup { flex-wrap: wrap; }
 }
+
+.ride-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--space-2) 0;
+  padding: var(--space-2) 0;
+  border-block: 2px solid var(--grey-8);
+  text-align: center;
+  font-size: 13px;
+}
+.ride-stats dd { margin: 0; font-size: 18px; font-weight: 700; }
+.ride-stats div + div { border-left: 1px solid var(--grey-8); }
+.story .well > p { max-width: 74ch; }
+.story .comparison + .note { margin-bottom: var(--space-4); }
+@media (max-width: 680px) {
+  .story .hero-ride { grid-row: 1; }
+  .story .hero-ride img { max-height: 30vh; object-fit: contain; }
+}
