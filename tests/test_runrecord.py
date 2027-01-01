@@ -508,3 +508,27 @@ class TestStoringASite:
         assert runrecord.site_from_path(None) is None
         assert runrecord.site_from_path("") is None
         assert runrecord.site_from_path(str(tmp_path / "gone.json")) is None
+
+def test_imported_site_preserves_world_anchor_in_run_and_result(tmp_path):
+    from rct2.parkimport import site_from_dump
+    from rct2.generate import create_simple_circuit
+
+    region = (20, 30, 29, 43)
+    data = {"version": 1, "map_size": [90, 90], "bounds": list(region),
+            "tiles": [{"x": x, "y": y, "elements": [{"type": "surface",
+                       "baseHeight": 12, "clearanceHeight": 12, "ownership": 32,
+                       "slope": 0, "waterHeight": 0}]}
+                      for y in range(30, 44) for x in range(20, 30)]}
+    site = site_from_dump(data, (23, 34), "a" * 64, "v0.5.3", "b" * 64)
+    original = tmp_path / "imported.json"
+    site.save(original)
+    run_id = create_run(seed=1, request={"site": str(original)}, settings=[],
+                        generations=1, now=CLOCK)
+    runrecord.save_site(run_id, site)
+    original.unlink()
+    stored = runrecord.site_from_path(load_run(run_id).record["request"]["site"])
+    assert stored == site
+    place = runrecord.ride_summary(create_simple_circuit(), site=stored)["site"]["place_at"]
+    assert place["tile"] == [23, 34] and place["site_tile"] == [3, 4]
+    assert place["game_direction"] == 1 and place["base_height"] == 12
+    assert "increasing y" in place["text"] and "not verified" in place["text"]

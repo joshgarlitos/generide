@@ -203,6 +203,9 @@ def install(run_id: str, name: str, replace: bool = False) -> Dict[str, Any]:
     is set; without it this raises InstallConflict and changes nothing.
     """
     source = runrecord.run_dir(run_id) / runrecord.BEST_TD6
+    block = runrecord.site_export_block_reason(run_id)
+    if block:
+        raise GameUnavailable(block)
     final = sanitize_name(name)
     state = availability()
     if not state.install:

@@ -919,6 +919,14 @@ class TestSiteInTheResult:
         assert "Place at" not in rows
         assert any("does not fit the site" in w and "blocked" in w for w in run["warnings"])
 
+    def test_old_nonfitting_td6_cannot_be_downloaded_or_installed_even_with_confirm(self, app, game):
+        run_id = saved_run_with_site(_site_holding_the_fixture(blocked_everywhere=True))
+        detail = call(app, "GET", f"/api/runs/{run_id}").json()["run"]
+        assert detail["has_ride"] is False
+        assert call(app, "GET", f"/api/runs/{run_id}/download").status == 409
+        assert call(app, "POST", f"/api/runs/{run_id}/install",
+                    {"name": "Blocked", "confirm": True}).status == 409
+
     def test_the_footprint_row_does_not_claim_an_allowed_rectangle_with_a_site(self, app):
         run_id = saved_run_with_site(_site_holding_the_fixture())
 

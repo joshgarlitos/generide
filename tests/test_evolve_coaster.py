@@ -217,8 +217,10 @@ class TestRunRecord:
         given = tmp_path / "nothing.json"
         Site.from_rows(["#" * 24] * 34, anchor=(6, 8)).save(given)
 
-        _real_cli(monkeypatch, tmp_path, "-g", "3", "-p", "6", "--rng-seed", "4",
-                  "--site", str(given))
+        with pytest.raises(SystemExit) as exc:
+            _real_cli(monkeypatch, tmp_path, "-g", "3", "-p", "6", "--rng-seed", "4",
+                      "--site", str(given))
+        assert exc.value.code == 1
 
         verdict = _only_run().record["result"]["site"]
         assert verdict["fits"] is False
@@ -377,7 +379,7 @@ class TestSiteFlag:
     def _write_site(self, tmp_path):
         from rct2.site import Site
 
-        site = Site.from_rows(["." * 12] * 20, anchor=(4, 4))
+        site = Site.from_rows(["." * 40] * 40, anchor=(10, 10))
         path = tmp_path / "site.json"
         site.save(path)
         return site, path
@@ -481,13 +483,14 @@ class TestTwoRides:
             evolve_coaster, "evolve_parts", self._scripted_search([hill, oval], best=hill),
         )
 
-        output = self._cli(monkeypatch, tmp_path, "--site", str(self._site_path(tmp_path)))
-
-        fits_file = tmp_path / "out-fits.td6"
-        assert output.exists() and fits_file.exists()
-        assert [e.segment_type for e in td6.load(fits_file).elements] == oval
-        out = capsys.readouterr().out
-        assert "NOT playable" in out
+        with pytest.raises(SystemExit) as exc:
+            self._cli(monkeypatch, tmp_path, "--site", str(self._site_path(tmp_path)))
+        assert exc.value.code == 1
+        assert not (tmp_path / "out.td6").exists()
+        assert not (tmp_path / "out-fits.td6").exists()
+        out = capsys.readouterr()
+        assert "blocked" in out.out
+        assert "No fitting playable ride" in out.err
         (record,) = runrecord.list_runs()
         run = runrecord.load_run(record["id"])
         result = run.record["result"]
@@ -496,7 +499,23 @@ class TestTwoRides:
         assert fitting["track"] == oval
         assert fitting["playable"] is False
         assert fitting["site"]["fits"] is True
-        assert (run.directory / runrecord.FITS_TD6).exists()
+        assert not (run.directory / runrecord.FITS_TD6).exists()
+
+    def test_lower_scoring_qualifying_ride_is_exported(self, monkeypatch, tmp_path):
+        from rct2 import runrecord, td6
+        from rct2.generate import create_simple_circuit
+
+        hill = create_hill_circuit()
+        oval = create_simple_circuit(station_length=4)
+        monkeypatch.setattr(evolve_coaster, "evolve_parts",
+                            self._scripted_search([hill, oval], best=hill))
+        output = self._cli(monkeypatch, tmp_path, "--site", str(self._site_path(tmp_path)))
+        assert [e.segment_type for e in td6.load(output).elements] == oval
+        record, = runrecord.list_runs()
+        result = runrecord.load_run(record["id"]).record["result"]
+        assert result["site"]["fits"] and result["completed"] and result["exported"]
+        assert result["track"] == oval
+        assert result["search_best"]["site"]["fits"] is False
 
     def test_one_ride_when_the_best_fitting_ride_is_the_best_ride(
         self, monkeypatch, tmp_path,
@@ -536,7 +555,7 @@ class TestTwoRides:
         (record,) = runrecord.list_runs()
         assert "fitting_ride" not in runrecord.load_run(record["id"]).record["result"]
 
-    def test_with_no_playable_ride_the_fitting_ride_is_still_written(
+    def test_with_no_playable_ride_the_fitting_ride_is_only_diagnostic(
         self, monkeypatch, tmp_path, capsys,
     ):
         from rct2 import runrecord
@@ -553,10 +572,10 @@ class TestTwoRides:
             self._cli(monkeypatch, tmp_path, "--site", str(self._site_path(tmp_path)))
 
         assert exit_info.value.code == 1
-        assert (tmp_path / "out-fits.td6").exists()
+        assert not (tmp_path / "out-fits.td6").exists()
         assert not (tmp_path / "out.td6").exists()
         captured = capsys.readouterr()
-        assert "No playable ride was found" in captured.out
+        assert "No fitting playable ride" in captured.err
         (record,) = runrecord.list_runs()
         run = runrecord.load_run(record["id"])
         assert run.record["status"] == "failed"

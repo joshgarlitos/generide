@@ -59,3 +59,9 @@ The private pilot's raw park and map are intentionally excluded from the public 
 - Add park-copy verification without landscaping before claiming real-park fit from the normal UI.
 - Add visual region selection once the data path and verifier are stable.
 - Manual TD6 design-placement cursor mapping and queue access remain to be verified independently.
+
+## First implementation verification
+
+On January 1, 2027, the generic importer was run against the same authorized private saved-park snapshot with the existing local game configuration and a disposable profile. It imported a 15 × 20 region (300 tiles, 275 usable), with a mask, conservative heights and station anchor identical to the manually derived pilot. The source hash was unchanged. The importer did not use hard-coded pilot coordinates or dimensions; they were supplied as inputs to the generic CLI. The same module tests different map sizes, plot dimensions, offsets, ownership, terrain and obstacles, malformed/incomplete output, unsupported game versions and temporary-profile isolation.
+
+The final export gate now retains the highest-scoring **fitting and playable** candidate independently of best overall fitness and the best fitting diagnostic. Tests reproduce the pilot's two-blocked-tile problem and a higher-scoring stalled fitting ride; neither is exported as a normal design. Older saved site runs are rechecked against the actual TD6 before download or install. Site-agnostic runs retain the previous behavior. Actual-terrain automated placement and the visual selector remain separate unimplemented work orders. Private pilot files remain local.
