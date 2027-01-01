@@ -52,3 +52,14 @@ def test_mixed_tail_or_median_loss_defers(summary,change):
         if k[0][1]=="ported":
             v.update(change)
     assert summary(r)["decision"]=="retain_or_defer"
+
+
+def test_holdout_summary_uses_all_fresh_seed_pairs(summary):
+    shifted = {((k[0][0]+25,k[0][1]),k[1]):dict(v,seed=v["seed"]+25)
+               for k,v in records().items()}
+    expected = {k[0] for k in shifted}
+    out = summary(shifted,expected)
+    assert out["complete_pairs"] == 25
+    assert out["decision"] == "propose_ported"
+    shifted[((26,"ported"),1)]["nausea"] = 8
+    assert summary(shifted,expected)["decision"] == "retain_or_defer"

@@ -37,6 +37,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from rct2.ratings import DEFAULT_RATING_MODEL
+
 SCHEMA_VERSION = 1
 
 RUN_FILE = "run.json"
@@ -652,6 +654,7 @@ def ride_summary(
     max_width: Optional[int] = None,
     max_depth: Optional[int] = None,
     site=None,
+    rating_model: str = DEFAULT_RATING_MODEL,
 ) -> Dict[str, Any]:
     """What the result view shows for a track: validity, stats, estimates.
 
@@ -662,14 +665,14 @@ def ride_summary(
     With a site, the site replaces the width and depth as the space the ride
     must fit, and the summary says whether it does (`site`).
     """
-    from rct2 import construction, physics, render
+    from rct2 import construction, physics, ratings, render
 
     validation = construction.validate_for_request(
         segments, site=site, max_width=max_width, max_depth=max_depth,
     )
     lifts = set(validation.lift_indices)
     stats = physics.simulate(segments, lift_indices=lifts)
-    ratings = physics.rate(stats)
+    rating_values = ratings.estimate(stats, segments, rating_model)
     plan = render.plan_track(segments)
     summary = {
         "segments": len(segments),
@@ -679,7 +682,8 @@ def ride_summary(
         "stall_index": stats.stall_index,
         "lift_indices": sorted(lifts),
         "stats": asdict(stats),
-        "estimated": asdict(ratings),
+        "estimated": asdict(rating_values),
+        "rating_model": rating_model,
         "footprint": {
             "width": plan.width_tiles if plan.tiles else 0,
             "depth": plan.depth_tiles if plan.tiles else 0,

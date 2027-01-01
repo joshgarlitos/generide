@@ -418,17 +418,10 @@ class PhysicsFitness:
     generide builds because it applies the requirement thresholds that divide
     ratings.
 
-    The default remains False pending an explicit release decision. At the
-    2026-12-29 pinned baseline, each search scorer produced 25/25 simulated-
-    completing tracks meeting all five modeled requirements. The common ported
-    rating model slightly favored the fitted search (median 4.44 vs 4.40).
-    Independent OpenRCT2 0.5.3 validation with verified exported settings
-    rated 24 fitted / 25 ported designs; mean actual excitement was 4.28 vs
-    5.17, and actual intensity exceeded 9 for 19/24 vs 5/25. Median actual
-    excitement was comparable. Ported is the leading candidate to reduce bad
-    rides; ordinary TD6 placement and the unresolved entrance/exit failure
-    require follow-up. See docs/benchmarks/2026-12-29-part-rating-comparison/
-    game-validation.md; do not mistake common-model scores for game ratings.
+    New runs use the ported model; select False to reproduce fitted searches.
+    See the controlled OpenRCT2 replay in
+    docs/benchmarks/2026-12-30-verified-rating-replay/README.md.
+    Simulation ratings remain estimates, not game measurements.
     """
 
     def __init__(
@@ -441,7 +434,7 @@ class PhysicsFitness:
         nausea_ceiling: float = 7.0,
         max_width: int = 30,
         max_depth: int = 30,
-        ported_ratings: bool = False,
+        ported_ratings: bool = ported_ratings_module.DEFAULT_RATING_MODEL == "ported",
         rating_weight: float = 10.0,
         site: Optional[Site] = None,
         site_penalty_per_tile: Optional[float] = None,

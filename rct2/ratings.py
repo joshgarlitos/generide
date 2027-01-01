@@ -45,6 +45,10 @@ from typing import Optional
 from rct2.physics import RideStats
 from rct2.segments import SEGMENTS
 
+RATING_MODELS = ("fitted", "ported")
+DEFAULT_RATING_MODEL = "ported"
+LEGACY_RATING_MODEL = "fitted"
+
 RATING_MAX = 32767  # INT16_MAX, the clamp in RideRatingsAdd
 MPH_PER_SPEED_UNIT = 2.25  # matches td6.MPH_PER_SPEED_UNIT
 
@@ -529,3 +533,13 @@ def rate(stats: RideStats, segments: list[int],
         intensity=result.intensity / 100,
         nausea=result.nausea / 100,
     )
+
+
+def estimate(stats: RideStats, segments: list[int], model: str = DEFAULT_RATING_MODEL):
+    """Estimate ratings with the model selected for a run."""
+    if model == "ported":
+        return rate(stats, segments)
+    if model == "fitted":
+        from rct2.physics import rate as fitted_rate
+        return fitted_rate(stats)
+    raise ValueError(f"Unknown rating model: {model}")

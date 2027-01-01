@@ -50,9 +50,9 @@ def key(row):
     return row["seed"], row["method"]
 
 
-def archived_designs(path=ARCHIVE):
+def archived_designs(path=ARCHIVE, expected=EXPECTED):
     raw = read_rows(path)
-    if len(raw) != 50 or {key(r) for r in raw} != EXPECTED:
+    if len(raw) != 50 or {key(r) for r in raw} != expected:
         raise ValueError("expected exactly 50 distinct archived designs")
     designs = {}
     known = {(r["seed"], r["method"]):r["sha256"] for r in
@@ -97,7 +97,7 @@ def common_origin(designs):
     raise ValueError("no common footprint-safe origin; review before comparing")
 
 
-def manifest(args, designs):
+def manifest(args, designs, archive=ARCHIVE):
     version = subprocess.run([str(args.binary),"--version"],check=True,
                              capture_output=True,text=True,timeout=15).stdout.strip()
     if VERSION not in version or BUILD not in version:
@@ -112,7 +112,7 @@ def manifest(args, designs):
     return dict(schema=1, code_commit=commit, game_version=version,
                 binary_sha256=digest(args.binary.read_bytes()), park_sha256=digest(args.park.read_bytes()),
                 profile_config_sha256=digest((args.profile_template/"config.ini").read_bytes()),
-                archive_sha256=digest(ARCHIVE.read_bytes()), vehicle=oracle.MINE_TRAIN_OBJECT_IDENTIFIER,
+                archive_sha256=digest(archive.read_bytes()), vehicle=oracle.MINE_TRAIN_OBJECT_IDENTIFIER,
                 profile=PROFILE, map_size=MAP_SIZE, level_margin=LEVEL_MARGIN, origin=common_origin(designs),
                 design_hashes={f"{s}:{m}":digest(canonical(d).encode()) for (s,m),d in designs.items()})
 
@@ -172,11 +172,12 @@ def replay(args, d, spec, repeat, log_path):
         return row
 
 
-def jobs(stage):
-    smoke=[((0,"control"),1),((9,"fitted"),1),((9,"ported"),1),
-           ((22,"fitted"),1),((22,"ported"),1),
-           ((0,"control"),2),((9,"fitted"),2),((9,"ported"),2)]
-    return smoke if stage=="smoke" else [(k,1) for k in sorted(EXPECTED)]
+def jobs(stage, expected=EXPECTED, smoke_seeds=(9,22)):
+    first, second = smoke_seeds
+    smoke=[((0,"control"),1),((first,"fitted"),1),((first,"ported"),1),
+           ((second,"fitted"),1),((second,"ported"),1),
+           ((0,"control"),2),((first,"fitted"),2),((first,"ported"),2)]
+    return smoke if stage=="smoke" else [(k,1) for k in sorted(expected)]
 
 
 def load_completed(path,spec,designs):
@@ -190,11 +191,12 @@ def load_completed(path,spec,designs):
     return completed
 
 
-def smoke_passed(completed):
-    return all(completed.get(j,{}).get("status")=="rated" for j in jobs("smoke")) and all(
+def smoke_passed(completed, smoke_seeds=(9,22)):
+    first, _ = smoke_seeds
+    return all(completed.get(j,{}).get("status")=="rated" for j in jobs("smoke", smoke_seeds=smoke_seeds)) and all(
         all(abs(completed[k,1][metric]-completed[k,2][metric])<=0.05
             for metric in ("excitement","intensity","nausea"))
-        for k in ((0,"control"),(9,"fitted"),(9,"ported")))
+        for k in ((0,"control"),(first,"fitted"),(first,"ported")))
 
 
 def main():
@@ -204,9 +206,14 @@ def main():
     p.add_argument("--profile-template",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--stage",choices=("smoke","full"),default="smoke")
+    p.add_argument("--archive",type=Path,default=ARCHIVE)
+    p.add_argument("--first-seed",type=int,default=1)
     args=p.parse_args()
-    designs=archived_designs()
-    spec=manifest(args,designs)
+    expected={(seed, method) for seed in range(args.first_seed,args.first_seed+25)
+              for method in ("fitted","ported")}
+    smoke_seeds=(9,22) if args.first_seed==1 else (args.first_seed,args.first_seed+1)
+    designs=archived_designs(args.archive,expected)
+    spec=manifest(args,designs,args.archive)
     args.output.mkdir(parents=True,exist_ok=True)
     mpath=args.output/"manifest.json"
     if mpath.exists() and json.loads(mpath.read_text()) != spec:
@@ -214,11 +221,11 @@ def main():
     mpath.write_text(json.dumps(spec,indent=2)+"\n")
     attempts=args.output/"attempts.jsonl"
     completed=load_completed(attempts,spec,designs)
-    if args.stage=="full" and not smoke_passed(completed):
+    if args.stage=="full" and not smoke_passed(completed,smoke_seeds):
         raise ValueError("full replay blocked until smoke tests pass and repeat consistently")
     logs=args.output/"logs"
     logs.mkdir(exist_ok=True)
-    for k,repeat in jobs(args.stage):
+    for k,repeat in jobs(args.stage,expected,smoke_seeds):
         if (k,repeat) in completed:
             continue
         row=replay(args,designs[k],spec,repeat,logs/f"{k[0]}-{k[1]}-{repeat}.log")
@@ -227,7 +234,7 @@ def main():
             out.flush()
             os.fsync(out.fileno())
         print(k,repeat,row["status"],row.get("detail"),row.get("excitement"),flush=True)
-    if args.stage=="smoke" and not smoke_passed(load_completed(attempts,spec,designs)):
+    if args.stage=="smoke" and not smoke_passed(load_completed(attempts,spec,designs),smoke_seeds):
         raise SystemExit("Smoke gate failed; inspect raw logs before full replay.")
 
 

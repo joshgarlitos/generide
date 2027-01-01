@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from rct2.construction import DEFAULT_STATION_LENGTH, MIN_STATION_LENGTH
 from rct2.site import Site, SiteError
+from rct2.ratings import DEFAULT_RATING_MODEL, LEGACY_RATING_MODEL, RATING_MODELS
 
 ESTIMATE_NOTE = (
     "Targets aim at generide's own rating estimates, not the game's real "
@@ -140,6 +141,16 @@ SETTINGS: Tuple[Setting, ...] = (
             "score."
         ),
         default="physics", cli_default="proxy", choices=("proxy", "physics"),
+    ),
+    Setting(
+        key="rating_model", flag="--rating-model", kind="choice", group="advanced",
+        label="Rating model",
+        help=(
+            "Ported uses the game's rating calculation on simulated ride data. "
+            "Fitted uses the older statistical estimate. Select fitted to repeat old runs."
+        ),
+        default=DEFAULT_RATING_MODEL, cli_default=DEFAULT_RATING_MODEL,
+        choices=RATING_MODELS,
     ),
     Setting(
         key="genome", flag="--genome", kind="choice", group="advanced",
@@ -412,6 +423,8 @@ def form_values(request: Dict[str, Any]) -> Dict[str, Any]:
     its source run by that input alone and not by random luck.
     """
     values = {s.key: s.default for s in SETTINGS}
+    # Records saved before the setting existed always used the fitted model.
+    values["rating_model"] = request.get("rating_model", LEGACY_RATING_MODEL)
     for key, value in request.items():
         if key in BY_KEY:
             if BY_KEY[key].kind == "window" and value is not None:

@@ -56,9 +56,9 @@ The result has to make sense at every layer. A high fitness score is not useful 
 - Runs a local web UI for setting up requests, watching runs live, checking results in the headless game, installing them, and comparing runs side by side.
 - Includes automated tests for construction, exports, simulation, and browser behavior. See the [test workflow](https://github.com/joshgarlitos/generide/actions/workflows/tests.yml) for results.
 
-Generated and evolved tracks have been placed and run in OpenRCT2. The project supports both geometry-based proxy fitness and physics-based fitness. The browser demo uses a part-based search with physics-based fitness. The fitted rating model is the default; the ported model uses the transcribed calculation from OpenRCT2's source.
+Generated and evolved tracks have been placed and run in OpenRCT2. The project supports both geometry-based proxy fitness and physics-based fitness. The browser demo uses a part-based search with physics-based fitness. Physics scoring uses the ported rating model by default. It applies OpenRCT2's rating calculation to simulated ride data. The fitted model remains available for comparison and for reproducing older saved runs.
 
-The automated game check builds the track in OpenRCT2 and reads the game's own ratings. It verifies station entrances and exits and the effective train configuration before accepting a rating. The [December 30 benchmark](docs/benchmarks/2026-12-30-verified-rating-replay/README.md) rated all 50 archived Mine Train designs using those checks. The ported model produced fewer poor ratings; the fitted model remains the default pending a separate decision.
+The automated game check builds the track in OpenRCT2 and reads the game's own ratings. It verifies station entrances and exits and the effective train configuration before accepting a rating. The [December 30 benchmark](docs/benchmarks/2026-12-30-verified-rating-replay/README.md) rated all 50 archived Mine Train designs using those checks. A [second, independent 50-ride experiment](docs/benchmarks/2026-12-30-ported-default-validation/README.md) confirmed fewer poor ratings and supported the change to ported as the default.
 
 ## Try it
 
@@ -122,13 +122,14 @@ python evolve_coaster.py \
   --output evolved.td6
 ```
 
-`--fitness physics` scores candidates on simulated ride stats (speed, drops, g-forces) rather than track geometry alone, and is the setting that produces rides with actual drops instead of flat loops. Expect this to take one to two minutes; shorter runs (fewer generations, smaller population) finish faster but tend to settle on shorter, tamer tracks. Reruns with the same `--rng-seed` reproduce the same track exactly, so a seed worth keeping is worth writing down.
+`--fitness physics` scores candidates on simulated ride stats (speed, drops, g-forces) rather than track geometry alone, and is the setting that produces rides with actual drops instead of flat loops. Expect this to take one to two minutes; shorter runs (fewer generations, smaller population) finish faster but tend to settle on shorter, tamer tracks. Reruns with the same code, seed, model and settings reproduce the same track exactly. Save those inputs together.
 
 A few flags worth knowing:
 
-- `--rng-seed N` — reproduce a specific run. Omit it for a random seed, which the CLI prints so you can rerun it later.
+- `--rng-seed N` — reproduce a specific run with the same code, model and settings. Omit it for a random seed, which the CLI prints so you can rerun it later.
+- `--rating-model fitted|ported` — choose the rating estimate and, with physics scoring, the model used to select candidates. Default: `ported`. For older runs without a model recorded, use `fitted`. The local web app selects it automatically when rerunning an older saved run.
 - `--station-length N` — platform length in tiles (default 6, minimum 2). Only applies to the generated seed circuit, not a `--seed <path>` track.
-- `--target-excitement MIN:MAX`, `--target-intensity MIN:MAX`, `--target-nausea MIN:MAX` — with `--fitness physics`, aim for a specific rating range instead of maximizing excitement, e.g. `--target-intensity 4:7`. Our rating model is not yet calibrated against the game's real ratings (see the roadmap), so treat these as rough knobs rather than exact targets for now.
+- `--target-excitement MIN:MAX`, `--target-intensity MIN:MAX`, `--target-nausea MIN:MAX` — with `--fitness physics`, aim for a specific rating range instead of maximizing excitement, e.g. `--target-intensity 4:7`. These windows use estimated ratings. Check the generated ride in OpenRCT2 for game ratings.
 - `--verbose` — print progress each generation.
 - `--render` — also write an SVG plan of the best track and a fitness curve for the run, next to the `.td6`.
 - `--no-record`: do not save the run to the run library. Every run is saved there by default, so it shows up in the web UI's library; the CLI prints where. Ctrl-C stops a run at the next generation and still exports its best ride.
@@ -224,7 +225,7 @@ The [design system](docs/design/README.md) sets how generide's web UI and pictur
 
 Evolution has been benchmarked against random search and wins clearly, and mutation now reaches the full piece vocabulary. Rating candidates is no longer a matter of fitted guesses, because the game's own calculation is transcribed in `rct2/ratings.py`.
 
-The immediate priority is closing the gap between the oracle's ratings and the ones the game recorded for a design it shipped. Until that is understood, every method comparison is scored by the same model the methods are searching against, which measures the model as much as the method. The longer-term goal is to accept constraints such as footprint, cost, excitement, intensity, and nausea, then generate a working ride that fits them.
+The independent OpenRCT2 tests verify the ride settings and station access before accepting ratings. The [controlled replay](docs/benchmarks/2026-12-30-verified-rating-replay/README.md) compares both rating models using game measurements. Remaining differences between simulated and measured physics limit the precision of the estimated ratings. The longer-term goal is to accept constraints such as footprint, cost, excitement, intensity, and nausea, then generate a working ride that fits them.
 
 ## References
 

@@ -61,3 +61,16 @@ def test_full_replay_requires_stable_smoke_results():
     assert not replay["smoke_passed"](smoke)
     del smoke[((22,"ported"),1)]
     assert not replay["smoke_passed"](smoke)
+
+
+def test_holdout_smoke_uses_fresh_seed_pairs():
+    expected={(seed,method) for seed in range(26,51) for method in ("fitted","ported")}
+    smoke_seeds=(26,27)
+    jobs=replay["jobs"]("smoke",expected,smoke_seeds)
+    assert ((26,"fitted"),2) in jobs and ((27,"ported"),1) in jobs
+    assert ((9,"fitted"),1) not in jobs
+    completed={j:dict(status="rated",excitement=4,intensity=5,nausea=2) for j in jobs}
+    assert replay["smoke_passed"](completed,smoke_seeds)
+    completed[((26,"ported"),2)]["excitement"]=3
+    assert not replay["smoke_passed"](completed,smoke_seeds)
+    assert set(replay["jobs"]("full",expected,smoke_seeds)) == {(k,1) for k in expected}
