@@ -487,6 +487,19 @@ def calculate(inputs: RatingInputs, table: dict = None,
         ratings.intensity //= i
         ratings.nausea //= n
 
+    # OpenRCT2 f503f57 RideRatingsApplyPenaltyLateralGs: the upper
+    # breakpoint replaces the lower one, and the resulting intensity feeds
+    # the universal excitement penalty below. Inputs are hundredths of g.
+    _, e, i, n = table["penalty_lateral_gs"]
+    if inputs.max_lateral_g > make(3, 10):
+        # The game removes half of the ride-independent G-force excitement.
+        g_excitement = gforce_ratings(inputs.max_positive_g, inputs.max_negative_g,
+                                      inputs.max_lateral_g).excitement
+        _add(ratings, (-(g_excitement // 2) * e) >> 16,
+             (make(12, 25) * i) >> 16, (make(6, 0) * n) >> 16)
+    elif inputs.max_lateral_g > make(2, 80):
+        _add(ratings, 0, (make(3, 75) * i) >> 16, (make(2, 0) * n) >> 16)
+
     _apply_intensity_penalty(ratings)
     return ratings
 

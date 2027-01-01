@@ -1,0 +1,1434 @@
+{
+  "count": 50,
+  "first_seed": 51,
+  "manifest_sha256": "cb6d1da779de4df8a575e2e467ecf6380c58a50609f75b6a2d22e7032b06ad08",
+  "summary": {
+    "baseline": {
+      "excitement": {
+        "mae": 1.0362,
+        "median_ae": 0.7349999999999999,
+        "max_ae": 3.54,
+        "missed_extreme": 7,
+        "false_extreme": 0
+      },
+      "intensity": {
+        "mae": 2.3916,
+        "median_ae": 0.8450000000000002,
+        "max_ae": 7.789999999999999,
+        "missed_extreme": 22,
+        "false_extreme": 0
+      },
+      "nausea": {
+        "mae": 1.9687999999999999,
+        "median_ae": 0.9150000000000003,
+        "max_ae": 5.6899999999999995,
+        "missed_extreme": 6,
+        "false_extreme": 0
+      }
+    },
+    "penalty_only": {
+      "excitement": {
+        "mae": 0.9014,
+        "median_ae": 0.7250000000000001,
+        "max_ae": 3.54,
+        "missed_extreme": 4,
+        "false_extreme": 0
+      },
+      "intensity": {
+        "mae": 1.8276000000000001,
+        "median_ae": 0.8399999999999999,
+        "max_ae": 5.720000000000001,
+        "missed_extreme": 18,
+        "false_extreme": 0
+      },
+      "nausea": {
+        "mae": 1.5756,
+        "median_ae": 0.8999999999999999,
+        "max_ae": 4.18,
+        "missed_extreme": 4,
+        "false_extreme": 0
+      }
+    },
+    "measured_g_diagnostic": {
+      "excitement": {
+        "mae": 0.6619999999999999,
+        "median_ae": 0.71,
+        "max_ae": 0.9300000000000006,
+        "missed_extreme": 0,
+        "false_extreme": 0
+      },
+      "intensity": {
+        "mae": 0.7172000000000001,
+        "median_ae": 0.7150000000000003,
+        "max_ae": 1.0299999999999994,
+        "missed_extreme": 15,
+        "false_extreme": 0
+      },
+      "nausea": {
+        "mae": 0.8213999999999999,
+        "median_ae": 0.8099999999999998,
+        "max_ae": 1.17,
+        "missed_extreme": 0,
+        "false_extreme": 0
+      }
+    }
+  },
+  "checks": {
+    "intensity_mae_decreased": true,
+    "excitement_mae_no_more_than_point_one_worse": true,
+    "nausea_mae_no_more_than_point_one_worse": true,
+    "both_sides_of_both_game_thresholds": true
+  },
+  "rows": [
+    {
+      "seed": 51,
+      "method": "fitted",
+      "design_sha256": "268d68f1beac31f3b4da02404cbe553492a0255cac045563adb2e69bdf914266",
+      "predicted_g": 2.728052897426203,
+      "game_g": 2.99,
+      "baseline": {
+        "excitement": 4.4,
+        "intensity": 6.36,
+        "nausea": 3.89
+      },
+      "penalty_only": {
+        "excitement": 4.4,
+        "intensity": 6.36,
+        "nausea": 3.89
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.4,
+        "intensity": 8.55,
+        "nausea": 5.46
+      },
+      "game": {
+        "excitement": 5.14,
+        "intensity": 9.36,
+        "nausea": 6.35
+      }
+    },
+    {
+      "seed": 51,
+      "method": "ported",
+      "design_sha256": "112b911350ed9d938f9cd4defe6a0ed20fb99e09de6884e9672c4c308f279726",
+      "predicted_g": 2.1560267342777975,
+      "game_g": 2.35,
+      "baseline": {
+        "excitement": 4.36,
+        "intensity": 5.81,
+        "nausea": 3.68
+      },
+      "penalty_only": {
+        "excitement": 4.36,
+        "intensity": 5.81,
+        "nausea": 3.68
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.36,
+        "intensity": 5.92,
+        "nausea": 3.73
+      },
+      "game": {
+        "excitement": 4.9,
+        "intensity": 6.52,
+        "nausea": 4.47
+      }
+    },
+    {
+      "seed": 52,
+      "method": "fitted",
+      "design_sha256": "645f9181b05789d2f70b805b512654cba991a0c777cd85e928ff590f32b7b1ec",
+      "predicted_g": 2.229657907633468,
+      "game_g": 2.44,
+      "baseline": {
+        "excitement": 4.46,
+        "intensity": 6.06,
+        "nausea": 3.8
+      },
+      "penalty_only": {
+        "excitement": 4.46,
+        "intensity": 6.06,
+        "nausea": 3.8
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.46,
+        "intensity": 6.18,
+        "nausea": 3.86
+      },
+      "game": {
+        "excitement": 5.19,
+        "intensity": 6.95,
+        "nausea": 4.73
+      }
+    },
+    {
+      "seed": 52,
+      "method": "ported",
+      "design_sha256": "a8312cbd88b3ad57a6e7bc3729bd87d5f62dd1353466649994c20821831d24e1",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.88,
+      "baseline": {
+        "excitement": 4.55,
+        "intensity": 6.56,
+        "nausea": 4.09
+      },
+      "penalty_only": {
+        "excitement": 4.55,
+        "intensity": 6.56,
+        "nausea": 4.09
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.55,
+        "intensity": 8.74,
+        "nausea": 5.66
+      },
+      "game": {
+        "excitement": 5.4,
+        "intensity": 9.56,
+        "nausea": 6.5
+      }
+    },
+    {
+      "seed": 53,
+      "method": "fitted",
+      "design_sha256": "e3f8a1895b3677d96018571f3f36d7b8744eaf3f2d477cda6463de3a69341acc",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.88,
+      "baseline": {
+        "excitement": 4.65,
+        "intensity": 6.56,
+        "nausea": 4.08
+      },
+      "penalty_only": {
+        "excitement": 4.65,
+        "intensity": 6.56,
+        "nausea": 4.08
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.65,
+        "intensity": 8.75,
+        "nausea": 5.65
+      },
+      "game": {
+        "excitement": 5.52,
+        "intensity": 9.61,
+        "nausea": 6.65
+      }
+    },
+    {
+      "seed": 53,
+      "method": "ported",
+      "design_sha256": "8558039b8ddac922a2f29171ef30a2b8c4fffbcf9b56b16448d8d50cee63cdf9",
+      "predicted_g": 2.1560267342777975,
+      "game_g": 2.35,
+      "baseline": {
+        "excitement": 4.41,
+        "intensity": 5.91,
+        "nausea": 3.76
+      },
+      "penalty_only": {
+        "excitement": 4.41,
+        "intensity": 5.91,
+        "nausea": 3.76
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.41,
+        "intensity": 6.02,
+        "nausea": 3.81
+      },
+      "game": {
+        "excitement": 5.07,
+        "intensity": 6.63,
+        "nausea": 4.56
+      }
+    },
+    {
+      "seed": 54,
+      "method": "fitted",
+      "design_sha256": "99a02ee2d53632983f1c5f23b92bca0514aa4c604f9edafdf1e27a004cb26361",
+      "predicted_g": 2.750205721078204,
+      "game_g": 3.01,
+      "baseline": {
+        "excitement": 4.61,
+        "intensity": 6.64,
+        "nausea": 4.08
+      },
+      "penalty_only": {
+        "excitement": 4.61,
+        "intensity": 6.64,
+        "nausea": 4.08
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.61,
+        "intensity": 8.82,
+        "nausea": 5.66
+      },
+      "game": {
+        "excitement": 5.31,
+        "intensity": 9.64,
+        "nausea": 6.63
+      }
+    },
+    {
+      "seed": 54,
+      "method": "ported",
+      "design_sha256": "949eddba38a6052032e5a76d89655fbbd98f829729196d7d3ef1f874caf17758",
+      "predicted_g": 2.1560267342777975,
+      "game_g": 2.35,
+      "baseline": {
+        "excitement": 4.54,
+        "intensity": 6.04,
+        "nausea": 3.9
+      },
+      "penalty_only": {
+        "excitement": 4.54,
+        "intensity": 6.04,
+        "nausea": 3.9
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.54,
+        "intensity": 6.15,
+        "nausea": 3.95
+      },
+      "game": {
+        "excitement": 5.18,
+        "intensity": 6.88,
+        "nausea": 4.8
+      }
+    },
+    {
+      "seed": 55,
+      "method": "fitted",
+      "design_sha256": "09f8cc9e3ff05ae5d0ed127b1db93844c1a2f9df1753cc2096ee2e055986c118",
+      "predicted_g": 2.137750209375945,
+      "game_g": 2.33,
+      "baseline": {
+        "excitement": 4.35,
+        "intensity": 5.79,
+        "nausea": 3.63
+      },
+      "penalty_only": {
+        "excitement": 4.35,
+        "intensity": 5.79,
+        "nausea": 3.63
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.35,
+        "intensity": 5.9,
+        "nausea": 3.68
+      },
+      "game": {
+        "excitement": 5.28,
+        "intensity": 6.52,
+        "nausea": 4.44
+      }
+    },
+    {
+      "seed": 55,
+      "method": "ported",
+      "design_sha256": "a41fb11bc60a6057e95c38d5829cfdbcce4c00858732ebc178a841f1daa37dd2",
+      "predicted_g": 2.1560267342777975,
+      "game_g": 2.35,
+      "baseline": {
+        "excitement": 4.39,
+        "intensity": 5.83,
+        "nausea": 3.75
+      },
+      "penalty_only": {
+        "excitement": 4.39,
+        "intensity": 5.83,
+        "nausea": 3.75
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.39,
+        "intensity": 5.94,
+        "nausea": 3.8
+      },
+      "game": {
+        "excitement": 5.2,
+        "intensity": 6.59,
+        "nausea": 4.51
+      }
+    },
+    {
+      "seed": 56,
+      "method": "fitted",
+      "design_sha256": "3993c18a5a88ea0af716104d990fdb9f3c378b485cebc979952635650b827454",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.88,
+      "baseline": {
+        "excitement": 4.34,
+        "intensity": 6.12,
+        "nausea": 3.68
+      },
+      "penalty_only": {
+        "excitement": 4.34,
+        "intensity": 6.12,
+        "nausea": 3.68
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.34,
+        "intensity": 8.3,
+        "nausea": 5.25
+      },
+      "game": {
+        "excitement": 5.13,
+        "intensity": 9.08,
+        "nausea": 6.14
+      }
+    },
+    {
+      "seed": 56,
+      "method": "ported",
+      "design_sha256": "0e6ff56dffdc47a4b7527f058ce749e68c075d3b6b3056314fa743c19b085df8",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.88,
+      "baseline": {
+        "excitement": 4.47,
+        "intensity": 6.44,
+        "nausea": 3.97
+      },
+      "penalty_only": {
+        "excitement": 4.47,
+        "intensity": 6.44,
+        "nausea": 3.97
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.47,
+        "intensity": 8.62,
+        "nausea": 5.54
+      },
+      "game": {
+        "excitement": 5.1,
+        "intensity": 9.4,
+        "nausea": 6.39
+      }
+    },
+    {
+      "seed": 57,
+      "method": "fitted",
+      "design_sha256": "5cd14561b6942550185fa697948f1c3039ecc3c4d02d5bc6249086ee7e1894ae",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.87,
+      "baseline": {
+        "excitement": 4.81,
+        "intensity": 6.65,
+        "nausea": 4.18
+      },
+      "penalty_only": {
+        "excitement": 4.81,
+        "intensity": 6.65,
+        "nausea": 4.18
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.81,
+        "intensity": 8.83,
+        "nausea": 5.75
+      },
+      "game": {
+        "excitement": 5.72,
+        "intensity": 9.86,
+        "nausea": 6.92
+      }
+    },
+    {
+      "seed": 57,
+      "method": "ported",
+      "design_sha256": "957da29249a3001f1a9cd46d0096026777c474a3da0bda68f8d51b2310665b49",
+      "predicted_g": 1.9504210787149616,
+      "game_g": 2.13,
+      "baseline": {
+        "excitement": 4.45,
+        "intensity": 5.79,
+        "nausea": 3.72
+      },
+      "penalty_only": {
+        "excitement": 4.45,
+        "intensity": 5.79,
+        "nausea": 3.72
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.45,
+        "intensity": 5.89,
+        "nausea": 3.76
+      },
+      "game": {
+        "excitement": 5.17,
+        "intensity": 6.52,
+        "nausea": 4.55
+      }
+    },
+    {
+      "seed": 58,
+      "method": "fitted",
+      "design_sha256": "59941b97c069703b64ecc6df47d49da962131a59cdc4db54c79c7cd9b2b86be8",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.88,
+      "baseline": {
+        "excitement": 4.46,
+        "intensity": 6.44,
+        "nausea": 3.99
+      },
+      "penalty_only": {
+        "excitement": 4.46,
+        "intensity": 6.44,
+        "nausea": 3.99
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.46,
+        "intensity": 8.62,
+        "nausea": 5.56
+      },
+      "game": {
+        "excitement": 5.31,
+        "intensity": 9.34,
+        "nausea": 6.34
+      }
+    },
+    {
+      "seed": 58,
+      "method": "ported",
+      "design_sha256": "4d97635eabad660099561bcd23f8193dd33fe755bbcc4b4faa1b33c906221f4c",
+      "predicted_g": 2.137750209375945,
+      "game_g": 2.33,
+      "baseline": {
+        "excitement": 4.49,
+        "intensity": 5.9,
+        "nausea": 3.74
+      },
+      "penalty_only": {
+        "excitement": 4.49,
+        "intensity": 5.9,
+        "nausea": 3.74
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.49,
+        "intensity": 6.01,
+        "nausea": 3.79
+      },
+      "game": {
+        "excitement": 5.23,
+        "intensity": 6.66,
+        "nausea": 4.6
+      }
+    },
+    {
+      "seed": 59,
+      "method": "fitted",
+      "design_sha256": "b7a0044eb04f14021705382f69a9c4c9e8d2f5a7db19603f22411b69505c6008",
+      "predicted_g": 2.750205721078204,
+      "game_g": 3.01,
+      "baseline": {
+        "excitement": 4.43,
+        "intensity": 6.38,
+        "nausea": 3.87
+      },
+      "penalty_only": {
+        "excitement": 4.43,
+        "intensity": 6.38,
+        "nausea": 3.87
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.43,
+        "intensity": 8.57,
+        "nausea": 5.45
+      },
+      "game": {
+        "excitement": 5.29,
+        "intensity": 9.39,
+        "nausea": 6.36
+      }
+    },
+    {
+      "seed": 59,
+      "method": "ported",
+      "design_sha256": "661c389e24f9eec37ca57dbb92bc73a8685a2c5d48e8eeba8b72c999734fb7b0",
+      "predicted_g": 1.9839451313439067,
+      "game_g": 2.16,
+      "baseline": {
+        "excitement": 4.4,
+        "intensity": 5.65,
+        "nausea": 3.64
+      },
+      "penalty_only": {
+        "excitement": 4.4,
+        "intensity": 5.65,
+        "nausea": 3.64
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.4,
+        "intensity": 5.75,
+        "nausea": 3.68
+      },
+      "game": {
+        "excitement": 5.04,
+        "intensity": 6.39,
+        "nausea": 4.49
+      }
+    },
+    {
+      "seed": 60,
+      "method": "fitted",
+      "design_sha256": "7da31d287528a008c4f6fe50efa73dde8d60590645adb5e8f6beab43f7fc3910",
+      "predicted_g": 2.867063023774134,
+      "game_g": 3.14,
+      "baseline": {
+        "excitement": 4.9,
+        "intensity": 7.08,
+        "nausea": 4.49
+      },
+      "penalty_only": {
+        "excitement": 4.9,
+        "intensity": 9.12,
+        "nausea": 6.0
+      },
+      "measured_g_diagnostic": {
+        "excitement": 1.47,
+        "intensity": 13.91,
+        "nausea": 9.1
+      },
+      "game": {
+        "excitement": 1.36,
+        "intensity": 14.84,
+        "nausea": 10.18
+      }
+    },
+    {
+      "seed": 60,
+      "method": "ported",
+      "design_sha256": "1a4e6bc67bd4cc8c2c9c4e47d3fd356ff052f181c336b6cfbf39a6749ba6b84a",
+      "predicted_g": 1.9839451313439067,
+      "game_g": 2.15,
+      "baseline": {
+        "excitement": 4.46,
+        "intensity": 5.85,
+        "nausea": 3.78
+      },
+      "penalty_only": {
+        "excitement": 4.46,
+        "intensity": 5.85,
+        "nausea": 3.78
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.46,
+        "intensity": 5.94,
+        "nausea": 3.82
+      },
+      "game": {
+        "excitement": 5.26,
+        "intensity": 6.67,
+        "nausea": 4.64
+      }
+    },
+    {
+      "seed": 61,
+      "method": "fitted",
+      "design_sha256": "febc9e04f932bc6c74ecb20e6ae714855c4094c66690c170ee0890380f1f71d4",
+      "predicted_g": 2.312948828685854,
+      "game_g": 2.53,
+      "baseline": {
+        "excitement": 4.44,
+        "intensity": 6.05,
+        "nausea": 3.77
+      },
+      "penalty_only": {
+        "excitement": 4.44,
+        "intensity": 6.05,
+        "nausea": 3.77
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.44,
+        "intensity": 6.17,
+        "nausea": 3.83
+      },
+      "game": {
+        "excitement": 5.15,
+        "intensity": 6.9,
+        "nausea": 4.66
+      }
+    },
+    {
+      "seed": 61,
+      "method": "ported",
+      "design_sha256": "e8364c7777dd5a8b6292e33a45cdea86722d59bc8d6de7b8016dcb22b27e10f7",
+      "predicted_g": 2.4576676582758212,
+      "game_g": 2.69,
+      "baseline": {
+        "excitement": 4.39,
+        "intensity": 6.24,
+        "nausea": 3.88
+      },
+      "penalty_only": {
+        "excitement": 4.39,
+        "intensity": 6.24,
+        "nausea": 3.88
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.39,
+        "intensity": 6.37,
+        "nausea": 3.95
+      },
+      "game": {
+        "excitement": 5.05,
+        "intensity": 6.99,
+        "nausea": 4.67
+      }
+    },
+    {
+      "seed": 62,
+      "method": "fitted",
+      "design_sha256": "35b0637e50dedfc5e7e3d711fe357615c473efdec0735eec32d5f6183807246b",
+      "predicted_g": 2.312948828685854,
+      "game_g": 2.53,
+      "baseline": {
+        "excitement": 4.36,
+        "intensity": 5.86,
+        "nausea": 3.7
+      },
+      "penalty_only": {
+        "excitement": 4.36,
+        "intensity": 5.86,
+        "nausea": 3.7
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.36,
+        "intensity": 5.98,
+        "nausea": 3.76
+      },
+      "game": {
+        "excitement": 5.09,
+        "intensity": 6.69,
+        "nausea": 4.55
+      }
+    },
+    {
+      "seed": 62,
+      "method": "ported",
+      "design_sha256": "e24ea081714a014e2214a6ac35a76e580a55382f42046b2a61cbf8c4b92d1202",
+      "predicted_g": 1.9839451313439067,
+      "game_g": 2.16,
+      "baseline": {
+        "excitement": 4.39,
+        "intensity": 5.74,
+        "nausea": 3.68
+      },
+      "penalty_only": {
+        "excitement": 4.39,
+        "intensity": 5.74,
+        "nausea": 3.68
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.39,
+        "intensity": 5.84,
+        "nausea": 3.72
+      },
+      "game": {
+        "excitement": 5.3,
+        "intensity": 6.44,
+        "nausea": 4.44
+      }
+    },
+    {
+      "seed": 63,
+      "method": "fitted",
+      "design_sha256": "82952c826044e0c58cc8decb1a3f8a381c69323ed706a5ddc83b966eb52853fd",
+      "predicted_g": 2.750205721078204,
+      "game_g": 3.01,
+      "baseline": {
+        "excitement": 4.34,
+        "intensity": 6.43,
+        "nausea": 3.9
+      },
+      "penalty_only": {
+        "excitement": 4.34,
+        "intensity": 6.43,
+        "nausea": 3.9
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.34,
+        "intensity": 8.61,
+        "nausea": 5.48
+      },
+      "game": {
+        "excitement": 5.14,
+        "intensity": 9.33,
+        "nausea": 6.24
+      }
+    },
+    {
+      "seed": 63,
+      "method": "ported",
+      "design_sha256": "181ce7858009abb9c8ef7f43d343bf0010c63bee58a0099a0e1402ea4b5a7150",
+      "predicted_g": 2.4576676582758212,
+      "game_g": 2.69,
+      "baseline": {
+        "excitement": 4.48,
+        "intensity": 6.18,
+        "nausea": 3.86
+      },
+      "penalty_only": {
+        "excitement": 4.48,
+        "intensity": 6.18,
+        "nausea": 3.86
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.48,
+        "intensity": 6.31,
+        "nausea": 3.93
+      },
+      "game": {
+        "excitement": 5.41,
+        "intensity": 7.02,
+        "nausea": 4.79
+      }
+    },
+    {
+      "seed": 64,
+      "method": "fitted",
+      "design_sha256": "ee8784e76234e1b5fb8a4dbe8347be133dc599386912f4b37af97f3eb48b3817",
+      "predicted_g": 2.750205721078204,
+      "game_g": 3.01,
+      "baseline": {
+        "excitement": 4.33,
+        "intensity": 6.37,
+        "nausea": 3.89
+      },
+      "penalty_only": {
+        "excitement": 4.33,
+        "intensity": 6.37,
+        "nausea": 3.89
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.33,
+        "intensity": 8.55,
+        "nausea": 5.46
+      },
+      "game": {
+        "excitement": 5.03,
+        "intensity": 9.29,
+        "nausea": 6.24
+      }
+    },
+    {
+      "seed": 64,
+      "method": "ported",
+      "design_sha256": "47eee0d374dcfe2dca96772c164d4055c01429831b7fb64755d168a25581d4ca",
+      "predicted_g": 2.312948828685854,
+      "game_g": 2.53,
+      "baseline": {
+        "excitement": 4.55,
+        "intensity": 6.25,
+        "nausea": 3.94
+      },
+      "penalty_only": {
+        "excitement": 4.55,
+        "intensity": 6.25,
+        "nausea": 3.94
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.55,
+        "intensity": 6.37,
+        "nausea": 4.0
+      },
+      "game": {
+        "excitement": 5.42,
+        "intensity": 7.03,
+        "nausea": 4.84
+      }
+    },
+    {
+      "seed": 65,
+      "method": "fitted",
+      "design_sha256": "031f1d921fd24fd79d48ea5d983f7b4456d6ca2bea7918219218483128992ae5",
+      "predicted_g": 2.6048764077739457,
+      "game_g": 2.86,
+      "baseline": {
+        "excitement": 4.39,
+        "intensity": 6.33,
+        "nausea": 3.85
+      },
+      "penalty_only": {
+        "excitement": 4.39,
+        "intensity": 6.33,
+        "nausea": 3.85
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.39,
+        "intensity": 8.51,
+        "nausea": 5.43
+      },
+      "game": {
+        "excitement": 5.09,
+        "intensity": 9.25,
+        "nausea": 6.22
+      }
+    },
+    {
+      "seed": 65,
+      "method": "ported",
+      "design_sha256": "8d27119e1b5ad93ceba280aaa7effcf00e04e1f30fa24c7c6bfbcd6b66b08357",
+      "predicted_g": 2.4576676582758212,
+      "game_g": 2.69,
+      "baseline": {
+        "excitement": 4.51,
+        "intensity": 6.34,
+        "nausea": 3.96
+      },
+      "penalty_only": {
+        "excitement": 4.51,
+        "intensity": 6.34,
+        "nausea": 3.96
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.51,
+        "intensity": 6.47,
+        "nausea": 4.03
+      },
+      "game": {
+        "excitement": 5.1,
+        "intensity": 7.13,
+        "nausea": 4.84
+      }
+    },
+    {
+      "seed": 66,
+      "method": "fitted",
+      "design_sha256": "98b3305ff7c7a8346ecbdbb6ae671d11051af0b934b08f0812f2733121575050",
+      "predicted_g": 3.128443714545628,
+      "game_g": 3.43,
+      "baseline": {
+        "excitement": 2.12,
+        "intensity": 3.35,
+        "nausea": 2.0
+      },
+      "penalty_only": {
+        "excitement": 1.39,
+        "intensity": 10.03,
+        "nausea": 6.54
+      },
+      "measured_g_diagnostic": {
+        "excitement": 1.39,
+        "intensity": 10.12,
+        "nausea": 6.58
+      },
+      "game": {
+        "excitement": 1.59,
+        "intensity": 10.46,
+        "nausea": 6.89
+      }
+    },
+    {
+      "seed": 66,
+      "method": "ported",
+      "design_sha256": "313e0a901f149e19c1ec84f675666e8caf4fb1bd6084514caed2df4322135da6",
+      "predicted_g": 1.9052641936793555,
+      "game_g": 2.09,
+      "baseline": {
+        "excitement": 4.41,
+        "intensity": 5.67,
+        "nausea": 3.66
+      },
+      "penalty_only": {
+        "excitement": 4.41,
+        "intensity": 5.67,
+        "nausea": 3.66
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.41,
+        "intensity": 5.78,
+        "nausea": 3.7
+      },
+      "game": {
+        "excitement": 5.0,
+        "intensity": 6.43,
+        "nausea": 4.52
+      }
+    },
+    {
+      "seed": 67,
+      "method": "fitted",
+      "design_sha256": "5704fb778092b5859aeed975d3d1c25f20b64412dab2194fa06cd79c685fd540",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.88,
+      "baseline": {
+        "excitement": 4.34,
+        "intensity": 6.12,
+        "nausea": 3.72
+      },
+      "penalty_only": {
+        "excitement": 4.34,
+        "intensity": 6.12,
+        "nausea": 3.72
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.34,
+        "intensity": 8.3,
+        "nausea": 5.29
+      },
+      "game": {
+        "excitement": 5.02,
+        "intensity": 9.05,
+        "nausea": 6.13
+      }
+    },
+    {
+      "seed": 67,
+      "method": "ported",
+      "design_sha256": "78eb27cb72253756c44357229cc925d34147101288ec4b413f340c4ed398eea2",
+      "predicted_g": 2.312948828685854,
+      "game_g": 2.53,
+      "baseline": {
+        "excitement": 4.6,
+        "intensity": 6.52,
+        "nausea": 4.14
+      },
+      "penalty_only": {
+        "excitement": 4.6,
+        "intensity": 6.52,
+        "nausea": 4.14
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.6,
+        "intensity": 6.64,
+        "nausea": 4.2
+      },
+      "game": {
+        "excitement": 5.52,
+        "intensity": 7.27,
+        "nausea": 4.95
+      }
+    },
+    {
+      "seed": 68,
+      "method": "fitted",
+      "design_sha256": "690313e1e818e076e1c214160afdaec00821464e711e8b78f125871bd7fa3769",
+      "predicted_g": 2.867063023774134,
+      "game_g": 3.14,
+      "baseline": {
+        "excitement": 4.66,
+        "intensity": 6.82,
+        "nausea": 4.14
+      },
+      "penalty_only": {
+        "excitement": 4.66,
+        "intensity": 8.86,
+        "nausea": 5.65
+      },
+      "measured_g_diagnostic": {
+        "excitement": 1.4,
+        "intensity": 13.66,
+        "nausea": 8.75
+      },
+      "game": {
+        "excitement": 1.26,
+        "intensity": 14.5,
+        "nausea": 9.79
+      }
+    },
+    {
+      "seed": 68,
+      "method": "ported",
+      "design_sha256": "b9869e346f3fec7538cd5eabd0ebe5dc41780d151125c759c66c2f368cd7079b",
+      "predicted_g": 1.85971685785964,
+      "game_g": 2.03,
+      "baseline": {
+        "excitement": 4.47,
+        "intensity": 5.77,
+        "nausea": 3.72
+      },
+      "penalty_only": {
+        "excitement": 4.47,
+        "intensity": 5.77,
+        "nausea": 3.72
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.47,
+        "intensity": 5.87,
+        "nausea": 3.77
+      },
+      "game": {
+        "excitement": 5.11,
+        "intensity": 6.57,
+        "nausea": 4.55
+      }
+    },
+    {
+      "seed": 69,
+      "method": "fitted",
+      "design_sha256": "9cbff0c11fb770c7892b137bffe1f73b58d7bee161a657dc141b4adfc6a78b52",
+      "predicted_g": 2.8441478421897286,
+      "game_g": 3.12,
+      "baseline": {
+        "excitement": 4.49,
+        "intensity": 6.77,
+        "nausea": 4.13
+      },
+      "penalty_only": {
+        "excitement": 4.49,
+        "intensity": 8.81,
+        "nausea": 5.64
+      },
+      "measured_g_diagnostic": {
+        "excitement": 1.35,
+        "intensity": 13.6,
+        "nausea": 8.74
+      },
+      "game": {
+        "excitement": 1.62,
+        "intensity": 14.29,
+        "nausea": 9.5
+      }
+    },
+    {
+      "seed": 69,
+      "method": "ported",
+      "design_sha256": "8ce1ca46ba6453ce95b49528e3c995a7bcfb02c68db44bd560ea5996bf84303a",
+      "predicted_g": 2.312948828685854,
+      "game_g": 2.53,
+      "baseline": {
+        "excitement": 4.41,
+        "intensity": 5.98,
+        "nausea": 3.8
+      },
+      "penalty_only": {
+        "excitement": 4.41,
+        "intensity": 5.98,
+        "nausea": 3.8
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.41,
+        "intensity": 6.1,
+        "nausea": 3.86
+      },
+      "game": {
+        "excitement": 5.09,
+        "intensity": 6.8,
+        "nausea": 4.61
+      }
+    },
+    {
+      "seed": 70,
+      "method": "fitted",
+      "design_sha256": "9926113821467263f46b299eda928a3a408a574807680b99cd5557b404dcd186",
+      "predicted_g": 2.867063023774134,
+      "game_g": 3.14,
+      "baseline": {
+        "excitement": 4.47,
+        "intensity": 6.35,
+        "nausea": 3.85
+      },
+      "penalty_only": {
+        "excitement": 4.47,
+        "intensity": 8.39,
+        "nausea": 5.36
+      },
+      "measured_g_diagnostic": {
+        "excitement": 1.79,
+        "intensity": 13.18,
+        "nausea": 8.45
+      },
+      "game": {
+        "excitement": 1.59,
+        "intensity": 13.94,
+        "nausea": 9.39
+      }
+    },
+    {
+      "seed": 70,
+      "method": "ported",
+      "design_sha256": "5f007d1843be26496f580d321d73888d9ce9b201867f37301c398b28d049f7d0",
+      "predicted_g": 2.1560267342777975,
+      "game_g": 2.35,
+      "baseline": {
+        "excitement": 4.44,
+        "intensity": 5.83,
+        "nausea": 3.75
+      },
+      "penalty_only": {
+        "excitement": 4.44,
+        "intensity": 5.83,
+        "nausea": 3.75
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.44,
+        "intensity": 5.94,
+        "nausea": 3.8
+      },
+      "game": {
+        "excitement": 5.04,
+        "intensity": 6.64,
+        "nausea": 4.58
+      }
+    },
+    {
+      "seed": 71,
+      "method": "fitted",
+      "design_sha256": "e4e173fb0f3a981bfecfe78fbe4643e971e579f6f5e7fb3150360c5e06800edc",
+      "predicted_g": 2.6048764077739457,
+      "game_g": 2.86,
+      "baseline": {
+        "excitement": 4.44,
+        "intensity": 6.41,
+        "nausea": 3.93
+      },
+      "penalty_only": {
+        "excitement": 4.44,
+        "intensity": 6.41,
+        "nausea": 3.93
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.44,
+        "intensity": 8.59,
+        "nausea": 5.5
+      },
+      "game": {
+        "excitement": 5.15,
+        "intensity": 9.33,
+        "nausea": 6.34
+      }
+    },
+    {
+      "seed": 71,
+      "method": "ported",
+      "design_sha256": "da6dc1075d3d95fa0b237b149bff763fae6734256f618b6763c357f59e38bcec",
+      "predicted_g": 1.8403577387188872,
+      "game_g": 2.02,
+      "baseline": {
+        "excitement": 4.18,
+        "intensity": 5.43,
+        "nausea": 3.41
+      },
+      "penalty_only": {
+        "excitement": 4.18,
+        "intensity": 5.43,
+        "nausea": 3.41
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.18,
+        "intensity": 5.53,
+        "nausea": 3.46
+      },
+      "game": {
+        "excitement": 4.84,
+        "intensity": 6.07,
+        "nausea": 4.08
+      }
+    },
+    {
+      "seed": 72,
+      "method": "fitted",
+      "design_sha256": "689ee068b23b3434bcf2fbea2e61cdb8384821c6353c464859a77871f849f2aa",
+      "predicted_g": 3.128443714545628,
+      "game_g": 3.43,
+      "baseline": {
+        "excitement": 4.46,
+        "intensity": 7.01,
+        "nausea": 4.18
+      },
+      "penalty_only": {
+        "excitement": 1.34,
+        "intensity": 13.69,
+        "nausea": 8.72
+      },
+      "measured_g_diagnostic": {
+        "excitement": 1.34,
+        "intensity": 13.86,
+        "nausea": 8.81
+      },
+      "game": {
+        "excitement": 1.24,
+        "intensity": 14.64,
+        "nausea": 9.6
+      }
+    },
+    {
+      "seed": 72,
+      "method": "ported",
+      "design_sha256": "755671997fd09b4e4fd0c4fae1f4f816354a0a52982b3ec39691937faf0bcc6d",
+      "predicted_g": 2.1560267342777975,
+      "game_g": 2.35,
+      "baseline": {
+        "excitement": 4.43,
+        "intensity": 5.81,
+        "nausea": 3.72
+      },
+      "penalty_only": {
+        "excitement": 4.43,
+        "intensity": 5.81,
+        "nausea": 3.72
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.43,
+        "intensity": 5.92,
+        "nausea": 3.77
+      },
+      "game": {
+        "excitement": 5.06,
+        "intensity": 6.57,
+        "nausea": 4.58
+      }
+    },
+    {
+      "seed": 73,
+      "method": "fitted",
+      "design_sha256": "2961ac738c4ad572bad8bec38f8c4e923dfc38369865038309eb0f522aad4cf9",
+      "predicted_g": 2.4576676582758212,
+      "game_g": 2.69,
+      "baseline": {
+        "excitement": 4.42,
+        "intensity": 5.99,
+        "nausea": 3.74
+      },
+      "penalty_only": {
+        "excitement": 4.42,
+        "intensity": 5.99,
+        "nausea": 3.74
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.42,
+        "intensity": 6.12,
+        "nausea": 3.81
+      },
+      "game": {
+        "excitement": 5.13,
+        "intensity": 6.92,
+        "nausea": 4.72
+      }
+    },
+    {
+      "seed": 73,
+      "method": "ported",
+      "design_sha256": "6b0b0161d35d13a8d7b181884215f7ebd9aa69813e34291fe8588e7f341730c6",
+      "predicted_g": 2.312948828685854,
+      "game_g": 2.53,
+      "baseline": {
+        "excitement": 4.44,
+        "intensity": 6.06,
+        "nausea": 3.82
+      },
+      "penalty_only": {
+        "excitement": 4.44,
+        "intensity": 6.06,
+        "nausea": 3.82
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.44,
+        "intensity": 6.18,
+        "nausea": 3.88
+      },
+      "game": {
+        "excitement": 5.31,
+        "intensity": 6.88,
+        "nausea": 4.65
+      }
+    },
+    {
+      "seed": 74,
+      "method": "fitted",
+      "design_sha256": "d02e6c7ddf5d86af9fb4a2f3bbe48f05221a78d7d1631f554a17509b8e97d689",
+      "predicted_g": 2.312948828685854,
+      "game_g": 2.53,
+      "baseline": {
+        "excitement": 4.51,
+        "intensity": 6.06,
+        "nausea": 3.84
+      },
+      "penalty_only": {
+        "excitement": 4.51,
+        "intensity": 6.06,
+        "nausea": 3.84
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.51,
+        "intensity": 6.18,
+        "nausea": 3.9
+      },
+      "game": {
+        "excitement": 5.23,
+        "intensity": 6.86,
+        "nausea": 4.74
+      }
+    },
+    {
+      "seed": 74,
+      "method": "ported",
+      "design_sha256": "d595f2dee0439d27a03569f00845510599e1cac6c50fe5e816b6b04ef26b58f6",
+      "predicted_g": 2.626220372902735,
+      "game_g": 2.88,
+      "baseline": {
+        "excitement": 4.37,
+        "intensity": 6.34,
+        "nausea": 3.86
+      },
+      "penalty_only": {
+        "excitement": 4.37,
+        "intensity": 6.34,
+        "nausea": 3.86
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.37,
+        "intensity": 8.53,
+        "nausea": 5.43
+      },
+      "game": {
+        "excitement": 5.13,
+        "intensity": 9.26,
+        "nausea": 6.21
+      }
+    },
+    {
+      "seed": 75,
+      "method": "fitted",
+      "design_sha256": "3f9cc68a03646a50bced56bedb44865d15c67322245101f0d2a3302397e7d61a",
+      "predicted_g": 2.274474246907108,
+      "game_g": 2.49,
+      "baseline": {
+        "excitement": 4.29,
+        "intensity": 5.93,
+        "nausea": 3.71
+      },
+      "penalty_only": {
+        "excitement": 4.29,
+        "intensity": 5.93,
+        "nausea": 3.71
+      },
+      "measured_g_diagnostic": {
+        "excitement": 4.29,
+        "intensity": 6.05,
+        "nausea": 3.77
+      },
+      "game": {
+        "excitement": 5.04,
+        "intensity": 6.7,
+        "nausea": 4.46
+      }
+    },
+    {
+      "seed": 75,
+      "method": "ported",
+      "design_sha256": "5bfd69ee002f1a013693fe5a4d786e024d77b22d802c9064baee4871163e8692",
+      "predicted_g": 3.128443714545628,
+      "game_g": 3.43,
+      "baseline": {
+        "excitement": 4.7,
+        "intensity": 7.07,
+        "nausea": 4.23
+      },
+      "penalty_only": {
+        "excitement": 1.41,
+        "intensity": 13.75,
+        "nausea": 8.77
+      },
+      "measured_g_diagnostic": {
+        "excitement": 1.41,
+        "intensity": 13.92,
+        "nausea": 8.85
+      },
+      "game": {
+        "excitement": 1.26,
+        "intensity": 14.86,
+        "nausea": 9.91
+      }
+    }
+  ]
+}
