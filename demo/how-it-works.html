@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="See how generide designs Mine Train coasters and how they perform in OpenRCT2.">
+  <title>generide · How it works</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="portfolio.css">
+</head>
+<body class="desktop portfolio">
+  <header class="top c-grey outset">
+    <nav class="toolbar" aria-label="Main">
+      <span class="brand">generide</span>
+      <div class="toolgroup c-bordeaux">
+        <a class="button" href="./">Try the demo</a>
+        <a class="button" href="how-it-works.html" aria-current="page">How it works</a>
+        <a class="button" href="https://github.com/joshgarlitos/generide">Source on GitHub</a>
+      </div>
+    </nav>
+  </header>
+  <main class="story">
+    <section class="win c-grey">
+      <h1 class="win-caption">How it works</h1>
+      <div class="win-body hero">
+        <div class="well hero-copy">
+          <p class="eyebrow">RollerCoaster Tycoon 2 · Mine Train</p>
+          <h2>Can a computer build a coaster worth riding?</h2>
+          <p>A track can fit the park and loop back to the station, yet leave the train stranded halfway up a hill.</p>
+          <p>generide builds variations of a Mine Train, simulates each run, and keeps the most promising designs. Then comes the real test. How does the game rate them?</p>
+          <div class="hero-actions">
+            <a class="button c-green" href="./">Evolve a coaster</a>
+            <a href="#results">See the game ratings</a>
+          </div>
+        </div>
+        <figure class="well hero-ride">
+          <img src="featured-ride.svg" alt="Isometric rendering of a 120-piece Mine Train with steep hills, curved track, and crossings.">
+          <figcaption><strong>Mine Train · Seed 2</strong>
+            <dl class="ride-stats">
+              <div><dt>Pieces</dt><dd>120</dd></div>
+              <div><dt>Tiles</dt><dd>17 × 30</dd></div>
+              <div><dt>Excitement</dt><dd>5.77</dd></div>
+            </dl>
+            Rendered by generide using the ported model. Excitement from the Dec 30 OpenRCT2 study. <a href="https://github.com/joshgarlitos/generide/tree/main/docs/benchmarks/2026-12-29-part-rating-comparison">Reproduce the design.</a></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="win c-lightblue" aria-labelledby="how">
+      <h2 class="win-caption" id="how">From track pieces to a test run</h2>
+      <div class="win-body">
+        <div class="well">
+          <ol class="pipeline">
+            <li><strong>Generate</strong><span>Combine and mutate track parts to search for promising designs.</span></li>
+            <li><strong>Validate</strong><span>Check track geometry, construction rules, and train motion.</span></li>
+            <li><strong>Score</strong><span>Estimate excitement, intensity, and nausea. Repeat to improve the ride.</span></li>
+            <li><strong>Verify</strong><span>Export the design as a TD6 file. The local tool can run the ride in OpenRCT2 and read its actual ratings.</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="win c-grey" aria-labelledby="results">
+      <h2 class="win-caption" id="results">What the experiments show</h2>
+      <div class="win-body">
+        <div class="well">
+          <p class="eyebrow">December 30, 2026 · OpenRCT2 tests</p>
+          <h3 class="feature-heading">Which designs get too intense?</h3>
+          <p>Two versions of generide picked rides for the same 25 seeds. One estimated ratings from past examples (fitted). The other used rules adapted from the game (ported). OpenRCT2 rated all 50 rides.</p>
+          <p><strong>Archived rides</strong> · Fewer is better in both rows.</p>
+          <div class="comparison" aria-label="Count of rides with poor ratings out of 25 per model">
+            <div class="comparison-row">
+              <strong>Intensity above 9</strong>
+              <div class="measure"><span>Fitted 20/25</span><div class="bar" aria-hidden="true"><span class="fitted" style="--portion:80%"></span></div></div>
+              <div class="measure"><span>Ported 5/25</span><div class="bar" aria-hidden="true"><span class="ported" style="--portion:20%"></span></div></div>
+            </div>
+            <div class="comparison-row">
+              <strong>Excitement below 2</strong>
+              <div class="measure"><span>Fitted 6/25</span><div class="bar" aria-hidden="true"><span class="fitted" style="--portion:24%"></span></div></div>
+              <div class="measure"><span>Ported 0/25</span><div class="bar" aria-hidden="true"><span class="ported" style="--portion:0%"></span></div></div>
+            </div>
+          </div>
+          <p class="note">The median difference in excitement between paired rides was zero. The biggest change was how often a ride got a poor rating.</p>
+          <p><strong>Fresh rides</strong> · A second test with 50 new designs found the same pattern.</p>
+          <div class="comparison" aria-label="Count of rides with poor ratings out of 25 per model">
+            <div class="comparison-row">
+              <strong>Intensity above 9</strong>
+              <div class="measure"><span>Fitted 21/25</span><div class="bar" aria-hidden="true"><span class="fitted" style="--portion:84%"></span></div></div>
+              <div class="measure"><span>Ported 4/25</span><div class="bar" aria-hidden="true"><span class="ported" style="--portion:16%"></span></div></div>
+            </div>
+            <div class="comparison-row">
+              <strong>Excitement below 2</strong>
+              <div class="measure"><span>Fitted 8/25</span><div class="bar" aria-hidden="true"><span class="fitted" style="--portion:32%"></span></div></div>
+              <div class="measure"><span>Ported 1/25</span><div class="bar" aria-hidden="true"><span class="ported" style="--portion:4%"></span></div></div>
+            </div>
+          </div>
+          <p>generide now uses the ported model by default for physics-scored runs. Both tests focused on Mine Trains. These are game ratings, not measures of real-world safety.</p>
+          <p><a href="https://github.com/joshgarlitos/generide/blob/5a55c1a2fce89671684f77bee4e9d4203b18fc35/docs/benchmarks/2026-12-30-verified-rating-replay/README.md">Read the research report and raw evidence</a> · <a href="https://github.com/joshgarlitos/generide/blob/78069a036454222d7d096efa1860722e0e05237d/docs/benchmarks/2026-12-30-ported-default-validation/README.md">Read the independent validation</a></p>
+        </div>
+        <div class="well">
+          <p class="eyebrow">December 29, 2026 · Track design</p>
+          <h3 class="feature-heading">What if the search could move a whole lift hill?</h3>
+          <p>All 50 selected designs in the part-based search completed simulation and passed five modeled rating requirements. The earlier flat-genome comparison did not clear the minimum drop-height requirement. Treating the lift, station, and other ride sections as parts made the search more productive.</p>
+          <p><a href="https://github.com/joshgarlitos/generide/blob/main/docs/benchmarks/2026-12-29-part-rating-comparison/README.md">Read the paired experiment</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="win c-lightblue" aria-labelledby="journal">
+      <h2 class="win-caption" id="journal">Development journal</h2>
+      <div class="win-body">
+        <div class="well journal">
+          <article>
+            <p class="eyebrow"><time datetime="2026-12-30">Dec 30, 2026</time></p>
+            <h3 class="feature-heading">Why a buildable coaster failed the test</h3>
+            <p>A design failed the automated entrance and exit placement check, but a player could build it. A repaired search tries different station tiles and verifies what the game actually placed. The previously unrated ride completed the test.</p>
+            <a href="https://github.com/joshgarlitos/generide/pull/89">Read the repair</a>
+          </article>
+          <article>
+            <p class="eyebrow"><time datetime="2026-12-29">Dec 29, 2026</time></p>
+            <h3 class="feature-heading">Check the train the game actually runs.</h3>
+            <p>Requested and effective train settings differed in the earlier test. The game check now verifies its mode, lift speed, train count, and cars per train before accepting ratings.</p>
+            <a href="https://github.com/joshgarlitos/generide/pull/86">Read the verification change</a>
+          </article>
+          <article>
+            <p class="eyebrow"><time datetime="2026-10-25">Oct 25, 2026</time></p>
+            <h3 class="feature-heading">The cost of coasting.</h3>
+            <p>The simulated train lost too little speed on flat track. Measuring the game's drag exposed why a ride could look physically viable in simulation but stall in the game.</p>
+            <a href="https://github.com/joshgarlitos/generide/pull/83">See the physics changes</a>
+          </article>
+        </div>
+        <div class="well">
+          <h3 class="feature-heading">What's next</h3>
+          <p>Improve lateral G-force estimates and keep validating exported designs inside the game. The ported model reduces poor ratings but does not eliminate them.</p>
+          <a href="https://github.com/joshgarlitos/generide/issues">See open work</a> ·
+          <a href="https://github.com/joshgarlitos/generide/blob/main/docs/devlog.md">Read the engineering log</a>
+        </div>
+      </div>
+    </section>
+    <section class="win c-grey" aria-labelledby="about">
+      <h2 class="win-caption" id="about">About the project</h2>
+      <div class="win-body">
+        <div class="well">
+          <p>Generide is a personal software project by <a href="https://github.com/joshgarlitos">Josh Garlitos</a>. The development process uses AI-assisted coding, reproducible experiments, explicit review, and evidence from the game itself. It is independent of Atari, Chris Sawyer, and the OpenRCT2 project.</p>
+          <p><a href="./">Try the playable demo</a> · <a href="https://github.com/joshgarlitos/generide">Source code</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot"><div class="statusbar c-darkgreen outset"><span>generide · Josh Garlitos</span></div></footer>
+</body>
+</html>
