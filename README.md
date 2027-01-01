@@ -58,7 +58,7 @@ The result has to make sense at every layer. A high fitness score is not useful 
 
 Generated and evolved tracks have been placed and run in OpenRCT2. The project supports both geometry-based proxy fitness and physics-based fitness. The browser demo uses a part-based search with physics-based fitness. Physics scoring uses the ported rating model by default. It applies OpenRCT2's rating calculation to simulated ride data. The fitted model remains available for comparison and for reproducing older saved runs.
 
-The automated game check builds the track in OpenRCT2 and reads the game's own ratings. It verifies the effective train configuration rather than assuming requested settings were applied. Read the [December 29 benchmark](docs/benchmarks/2026-12-29-part-rating-comparison/game-validation.md) for the comparison and its limitations, and [open research](https://github.com/joshgarlitos/generide/issues/72) for follow-up work.
+The automated game check builds the track in OpenRCT2 and reads the game's own ratings. It verifies station entrances and exits and the effective train configuration before accepting a rating. The [December 30 benchmark](docs/benchmarks/2026-12-30-verified-rating-replay/README.md) rated all 50 archived Mine Train designs using those checks. A [second, independent 50-ride experiment](docs/benchmarks/2026-12-30-ported-default-validation/README.md) confirmed fewer poor ratings and supported the change to ported as the default.
 
 ## Try it
 
