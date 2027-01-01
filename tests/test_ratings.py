@@ -234,3 +234,26 @@ def test_rate_runs_end_to_end_on_the_fixture():
     assert result.excitement > 0
     assert result.intensity > 0
     assert result.nausea > 0
+
+
+@pytest.mark.parametrize("lateral,expected", [
+    (279, Tuple3(456, 682, 392)),
+    (280, Tuple3(456, 683, 393)),
+    (281, Tuple3(456, 887, 544)),
+    (310, Tuple3(456, 903, 551)),
+    (311, Tuple3(137, 1368, 854)),
+])
+def test_mine_train_excessive_lateral_g_penalty_thresholds(lateral, expected):
+    """Pinned OpenRCT2 f503f57: the strict thresholds change game ratings.
+
+    The upper tier replaces the lower tier; its intensity increment also
+    crosses four universal intensity penalties for excitement in this case.
+    Expected values use the baseline calculation, then the independent
+    source-derived fixed-point penalty and universal adjustment order.
+    """
+    inputs = RatingInputs(
+        max_speed_units=20, average_speed_units=10, ride_length_m=500,
+        duration_s=60, max_positive_g=200, max_negative_g=-50,
+        max_lateral_g=lateral, num_drops=5, highest_drop_height=10,
+    )
+    assert ratings.calculate(inputs) == expected
