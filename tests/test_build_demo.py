@@ -108,8 +108,10 @@ def test_portfolio_is_packaged_and_reachable_without_the_engine(tmp_path, fake_p
     portfolio = (out / "portfolio.html").read_text()
     assert 'href="portfolio.html"' in index
     assert 'href="./"' in portfolio
-    assert 'src="featured-ride.svg"' in portfolio
+    assert 'src="park.svg"' in portfolio
     assert (out / "portfolio.css").is_file()
+    assert "<animate" not in (out / "park.svg").read_text()
+    assert json.loads((out / "park.json").read_text())["seed"] == 2
     assert "<svg" in (out / "featured-ride.svg").read_text()
     assert "<animateMotion" not in (out / "featured-ride.svg").read_text()
     assert "<script" not in portfolio
