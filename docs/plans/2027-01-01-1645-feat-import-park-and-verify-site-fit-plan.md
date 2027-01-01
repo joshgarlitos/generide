@@ -14,7 +14,7 @@ execution: code
 
 ## Goal Capsule
 
-- **Objective:** Generate a playable Mine Train for a selected area of an existing OpenRCT2 park and know it fits before trying to install it.
+- **Objective:** Generate a playable Mine Train for a player-selected area in any compatible OpenRCT2 saved park, and know it fits before trying to install it. The desert park is one test case, not a product constraint.
 - **Means:** Import real map tiles into the existing site model, accept only fitting playable results, then verify selected candidates on an isolated copy of the original terrain (KTD1–3).
 - **Authority:** The requirements define player behavior; technical decisions define implementation. Keep the current rating default and existing no-site behavior.
 - **Stop conditions:** Missing or ambiguous map data; changed source park/fixture hash; an unsafe or unisolated game launch; regression in no-site output; or any request to modify live park data. Report the blocker rather than loosening constraints.
@@ -31,6 +31,8 @@ The engine already accepts a site file: an irregular mask, ground height, and st
 
 The January 1 pilot used a read-only map probe on a saved-park copy. It read all 16,384 tiles; a 15 × 20 selected plot produced a 7 × 20 Mine Train. A first candidate was construction-valid but crossed two blocked tiles; a second fit and completed. All 58 pieces of the second candidate were then placed in an isolated copy of the original park without flattening terrain, and the game rated it 4.91 excitement, 6.10 intensity, 3.83 nausea. The original save was unchanged. See [pilot evidence](../park-read-spike.md).
 
+The feature must generalize: map size, region dimensions and shape, terrain, obstacles, anchor, orientation, rating targets, and search settings come from the player or the selected park. Nothing is hard-coded to the pilot's 128 × 128 map, 15 × 20 plot, station coordinates, terrain, or resulting design. The initial supported ride type remains Mine Train; other ride types and unsupported game/save formats are separate work, not silently treated as compatible.
+
 The proof distinguishes three things: the track's geometry is valid, its mapped footprint fits, and the game accepts the placement in this park. A player should not have to infer one from another.
 
 ### Requirements
@@ -45,12 +47,13 @@ This is a follow-up to original R1–R11; use the original IDs when discussing t
 - **R6. Actual terrain verification.** For a selected qualifying candidate, build in a distinct, disposable copy of the specified park at the explicit mapped anchor and game direction, without landscaping, removing obstacles, expanding land ownership or altering game settings to bypass rules. Report exact placement, test-lap and entrance/exit results. A verified piece-by-piece placement is not proof that the exported TD6 UI places at the same cursor tile or that paths connect.
 - **R7. Local selection.** Provide a map preview to select the region and station visually. Show owned/blocked tiles, slope and coordinates; show the fitting ride in context and whether it was merely simulated or checked in the actual park.
 - **R8. Compatibility.** With no site, the same seed and settings produce the same result as main. Existing hand-authored site JSON remains supported. The hosted browser demo stays independent of local game/save access.
+- **R9. Generality and player control.** Derive map size and legal region limits at import time. Support differently sized regions, irregular owned boundaries, varying terrain and obstacles, arbitrary valid station anchors and all four rotations. Preserve the existing user-selected rating windows, station length, seed and search budget. No assumptions about the pilot's coordinate system origin, dimensions, objects or ride shape. Report supported limits and unsupported park formats clearly.
 
 ### Success Criteria
 
-1. Given the pilot's equivalent sanitized tile fixture, import yields exactly the expected site mask, conservative heights and index transform. A player can choose a real saved region without authoring JSON.
+1. Import three deliberately different synthetic park/region fixtures: a small flat plot, an irregular plot with water, paths and holes, and a larger sloped plot on a map with a different size and origin. Each must produce its independently specified mask, conservative heights, and coordinate transform across arbitrary station anchors and rotations. Include the pilot-shaped fixture as an additional regression, not the only success test. A player can choose a compatible saved region without authoring JSON.
 2. A blocked-tile counterexample is retained as a diagnostic, but cannot be exported or installed as a fitting playable ride. A fitting, completed ride is exported with correct map coordinates.
-3. For the original private pilot, reproduce the placement of the archived fitting candidate in an isolated source copy with unchanged original hash, no terrain leveling, zero placement errors and a complete rated test lap. Do not require identical live scenery bonuses across different snapshots; use the same source hash for a repeatability check.
+3. Reproduce the original pilot as one actual-game regression, then repeat on a distinct authorized park or a deliberately constructed disposable game fixture with different terrain and boundaries. Both use the same generic importer and verification code, unchanged source hashes, no leveling, and explicit placement/test-lap outcomes. Do not require every request to yield a ride; a no-fit result with accurate reasons is valid. Do not claim universal compatibility from any finite set of fixtures.
 4. Validate the local UI on a full workflow: import, select, generate, inspect reasons and placement, then explicitly choose whether to install. No user-facing install if fit failed.
 
 ### Scope Boundaries
@@ -111,7 +114,7 @@ flowchart LR
 
 **Goal:** Turn a saved region into a valid site without modifying the game or requiring manual grid editing.
 
-**Requirements:** R1–R3, R5, R8. **Dependencies:** Existing site model and completed probe.
+**Requirements:** R1–R3, R5, R8–R9. **Dependencies:** Existing site model and completed probe.
 
 **Files:** new `rct2/parkimport.py`, `tools/park_dump.js`, `tests/test_parkimport.py`, synthetic fixture under `tests/data/`; reuse relevant isolation guard in `rct2/openrct2_paths.py`; document CLI/usage in README.
 
@@ -119,17 +122,17 @@ flowchart LR
 
 **Test scenarios:**
 - Owned vs available, combined ownership, water, paths, scenery, track, walls and unknown elements; sloped vs double-height corners.
-- Exact 15 × 20 fixture mask, site-relative and global anchor, rotated heading conversion; invalid anchor outside region/on blocked tile.
+- Independently specified masks in small flat, irregular obstructed, and larger sloped fixtures with different map sizes, offsets, dimensions and anchor positions; all four rotated heading transforms. The 15 × 20 pilot fixture is an extra regression. Reject invalid or blocked anchors and unsupported region sizes.
 - Duplicate/missing tile, out-of-bounds, malformed values, timeout, missing completion marker, game failure, changed source hash.
 - Stub launch proves temporary-profile-only access, process cleanup and original file/hash preservation; no dependence on installed game in unit tests.
 
-**Verification:** `pytest tests/test_parkimport.py tests/test_site.py`. Read a small authorized real park region once on macOS; show counts, correct transform, and identical source hash before/after. Do not persist the actual park in Git.
+**Verification:** `pytest tests/test_parkimport.py tests/test_site.py`. Read a small authorized real park region once on macOS; show counts, correct transform, and identical source hash before/after. Use the generic interface without changing code or supplying pilot-specific defaults. Do not persist the actual park in Git.
 
 ### U2. Enforce fitting playable exports and correct placement metadata
 
 **Goal:** A site run never describes a blocked or unplayable track as a successful fitting export.
 
-**Requirements:** R3–R5, R8. **Dependencies:** U1 metadata contract; compatible existing site files.
+**Requirements:** R3–R5, R8–R9. **Dependencies:** U1 metadata contract; compatible existing site files.
 
 **Files:** `evolve_coaster.py`, `rct2/evolution.py`, `rct2/runrecord.py`, `rct2/webui.py`, `rct2/openrct2_paths.py`; `tests/test_evolution.py`, `tests/test_runrecord.py`, `tests/test_webui.py`, `tests/test_openrct2_paths.py`; add CLI integration regression where needed.
 
@@ -148,7 +151,7 @@ flowchart LR
 
 **Goal:** Report whether the actual game can place and rate a candidate at the selected site without changing terrain.
 
-**Requirements:** R6, R8. **Dependencies:** Units 1–2 and separate approval.
+**Requirements:** R6, R8–R9. **Dependencies:** Units 1–2 and separate approval.
 
 **Files:** `rct2/oracle.py`, `rct2/openrct2_paths.py`, `rct2/runrecord.py`, `rct2/webui.py`, corresponding tests including `tests/test_oracle.py` and `tests/test_openrct2_paths.py`.
 
@@ -156,17 +159,17 @@ flowchart LR
 
 **Test scenarios:** no terrain leveling or ownership actions in park mode; flat mode unchanged; all headings; exact anchor and absolute base height; obstacle failure preserved; no rating accepted without verified access/config; source unchanged; stale source blocks replay.
 
-**Verification:** unit tests and two isolated game checks on authorized copies: a valid candidate that places and completes and a blocked candidate that refuses. Pin the source and record raw results locally; re-run a known flat-fixture control to confirm unchanged behavior. No real saves or game UI changes.
+**Verification:** unit tests and two isolated game checks on authorized copies: a valid candidate that places and completes and a blocked candidate that refuses, including a distinct map shape/size and terrain from the pilot. Pin the source and record raw results locally; re-run a known flat-fixture control to confirm unchanged behavior. No real saves or game UI changes.
 
 ### U4. Select a region and inspect fit visually
 
 **Goal:** A player can choose the plot and station with the local UI rather than entering coordinates by hand.
 
-**Requirements:** R1–R3, R7–R8. **Dependencies:** Units 1–3 and separate approval.
+**Requirements:** R1–R3, R7–R9. **Dependencies:** Units 1–3 and separate approval.
 
 **Files:** `rct2/webui.py`, `rct2/settings.py`, `rct2/webui_static/app.js`, local stylesheet, `tests/test_webui.py` and browser tests under `demo/tests/` as applicable to shared surfaces. Do not add local game capabilities to the static demo.
 
-**Approach:** Show a local map preview with owned/blocked surface, slope and world coordinates. Select a bounded region and station; preview before submitting. Validate on server, show matching track/terrain footprint, and label estimated vs actual-park verification, including the remaining path/cursor limitations. Treat game unavailable/unsupported as an explicit state.
+**Approach:** Show a local map preview with owned/blocked surface, slope and world coordinates. Select a bounded region and station; preview before submitting. Keep the selector independent of map layout; support varying sizes and irregular blocked masks, and keep the existing user-controlled rating and search settings. Validate on server, show matching track/terrain footprint, and label estimated vs actual-park verification, including the remaining path/cursor limitations. Treat game unavailable/unsupported as an explicit state.
 
 **Test scenarios:** keyboard and pointer selection, invalid anchor, empty/unsupported map, source changed, result with no fit vs fit, actual-park verification failure, no-site and hosted demo unchanged.
 
@@ -183,7 +186,7 @@ flowchart LR
 | Import smoke | Source copy hash unchanged, complete tile count, schema and map units confirmed |
 | Fit gate | Counterexample rejected, fitting playable candidate exported, fixed-seed no-site output unchanged |
 | Park verification | Exact source hash and game settings, no leveling; placement and rated test lap or explicit failure |
-| UI | Region/anchor selection and result states verified; no game install without Josh's action |
+| UI | Region/anchor selection across different map layouts and result states verified; no game install without Josh's action |
 
 ## Definition of Done
 
