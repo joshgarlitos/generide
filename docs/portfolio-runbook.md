@@ -1,6 +1,8 @@
 # Maintain the generide project story
 
-The [public project story](https://joshgarlitos.github.io/generide/portfolio.html) explains generide to readers who want to try the tool or understand the engineering. The [browser demo](https://joshgarlitos.github.io/generide/) stays the primary hands-on experience.
+The [public project story](https://joshgarlitos.github.io/generide/how-it-works.html) explains generide to readers who want to try the tool or understand the engineering. The [browser demo](https://joshgarlitos.github.io/generide/) stays the primary hands-on experience.
+
+Keep `demo/portfolio.html` as a redirect for existing bookmarks.
 
 ## What to update
 
@@ -9,7 +11,7 @@ A meaningful product change is an opportunity to show the result, not repeat the
 | Surface | What belongs there |
 | --- | --- |
 | Browser demo | Playable product, current controls, clear constraints |
-| Project story (`demo/portfolio.html`) | Overview, featured design, latest experiment, selected development milestones |
+| Project story (`demo/how-it-works.html`) | Overview, featured design, latest experiment, selected development milestones |
 | Repository README | How to try, install, and build generide; links to evidence and the story |
 | Devlog and benchmark reports | Decisions, rejected approaches, exact evidence, reproduction commands |
 | Issues and PRs | Scope, acceptance criteria, implementation, risks, review |
