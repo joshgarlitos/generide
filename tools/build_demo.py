@@ -32,7 +32,7 @@ DEMO = REPO / "demo"
 
 PAGE_FILES = (
     "index.html", "app.js", "worker.js", "demo.css",
-    "portfolio.html", "portfolio.css", "featured-ride.svg",
+    "portfolio.html", "portfolio.css", "featured-ride.svg", "park.svg", "park.json",
 )
 SHARED_CSS = ("tokens.css", "style.css")
 # The isometric ride view, drawn by the same script as in the local web UI.
