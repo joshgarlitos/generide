@@ -51,7 +51,10 @@ def fixture():
     ranks = {(c.piece, c.a): i for i, c in enumerate(order)}
     samples = []
     elapsed = 0
-    for path, p in zip(paths, trace(ids).points, strict=True):
+    points = trace(ids).points
+    if len(points) != len(paths):
+        raise ValueError("Incomplete trace")
+    for path, p in zip(paths, points):
         if p.stalled:
             raise ValueError("Incomplete circuit")
         for i, a in enumerate(path.points[:-1]):
@@ -69,7 +72,7 @@ def fixture():
 def locate(rows, value, column=0):
     """Interpolate on the closed circuit by simulated seconds or physical metres."""
     value %= rows[-1][column]
-    i = bisect_right(rows, value, key=lambda r: r[column])-1
+    i = bisect_right([r[column] for r in rows], value)-1
     a, b = rows[i:i+2]
     f = (value-a[column])/(b[column]-a[column])
     return [x+f*(y-x) for x, y in zip(a[:4], b[:4])] + a[4:]
