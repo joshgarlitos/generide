@@ -4,7 +4,7 @@
 
 **[Try it in your browser](https://joshgarlitos.github.io/generide/)**: pick a few settings, press Go, and watch a Mine Train evolve. Nothing to install.
 
-**[Explore the project story](https://joshgarlitos.github.io/generide/portfolio.html)**: see how the system works, read experiment results, and follow the development journal.
+**[See how it works](https://joshgarlitos.github.io/generide/how-it-works.html)**: see how the system works, read experiment results, and follow the development journal.
 
 generide is a Python tool for reading, validating, generating, and evolving RollerCoaster Tycoon 2 (RCT2) track designs. It works directly with the game's `.td6` format and produces checksummed files that can be loaded into [OpenRCT2](https://openrct2.io).
 
