@@ -105,11 +105,12 @@ def test_the_page_version_follows_the_page_files(tmp_path):
 def test_portfolio_is_packaged_and_reachable_without_the_engine(tmp_path, fake_pyodide):
     out = build_demo.build(tmp_path / "site", fake_pyodide)
     index = (out / "index.html").read_text()
-    portfolio = (out / "portfolio.html").read_text()
-    assert 'href="portfolio.html"' in index
+    portfolio = (out / "how-it-works.html").read_text()
+    assert 'href="how-it-works.html"' in index
     assert 'href="./"' in portfolio
     assert 'src="featured-ride.svg"' in portfolio
     assert (out / "portfolio.css").is_file()
     assert "<svg" in (out / "featured-ride.svg").read_text()
     assert "<animateMotion" not in (out / "featured-ride.svg").read_text()
     assert "<script" not in portfolio
+    assert 'content="0; url=how-it-works.html"' in (out / "portfolio.html").read_text()
