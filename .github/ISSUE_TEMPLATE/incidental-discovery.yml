@@ -1,0 +1,55 @@
+name: Incidental discovery
+description: Capture an unexpected finding during another task for independent follow-up.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues and PRs first. Link new evidence to a match.
+        Keep saves, private screenshots, credentials and local paths out of GitHub.
+        See CONTRIBUTING.md for the handoff and review process.
+  - type: input
+    id: origin
+    attributes:
+      label: Where did this surface?
+      description: Link the originating task, PR or experiment and identify the affected revision.
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Effect on the originating task
+      options:
+        - Blocks a result, decision or release
+        - Affects a claim or dependent experiment
+        - Independent follow-up
+        - Unknown, needs triage
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: Expected and observed behavior
+      description: Give a concrete example. Separate measured facts from suspected causes.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Reproduction and evidence
+      description: Include a minimal input, versions, commands, actual output and safe links or hashes. If unavailable, describe the next probe.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Impact and boundaries
+      description: Identify affected users, callers, published claims or decisions. Say what can continue and what must wait.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Acceptance and verification
+      description: Specify an observable pass condition, regression coverage and independent evidence. Link larger audits separately.
+    validations:
+      required: true
