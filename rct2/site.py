@@ -49,6 +49,15 @@ class Site:
     rows: Tuple[str, ...]
     anchor: Tuple[int, int]
     heights: Tuple[Tuple[int, ...], ...]
+    park_import: Optional[Dict[str, Any]] = None
+
+    @property
+    def world_anchor(self):
+        return None if self.park_import is None else tuple(self.park_import['world_anchor'])
+
+    def game_direction(self, heading):
+        # Engine NORTH is +y; OpenRCT2 0 is -x, 1 is +y.
+        return (int(heading) + 1) % 4
 
     @property
     def width(self) -> int:
@@ -105,15 +114,30 @@ class Site:
         rows = data.get("rows")
         if not isinstance(rows, list) or not all(isinstance(r, str) for r in rows):
             raise SiteError("A site needs a list of text rows.")
-        return cls.from_rows(rows, anchor=data["anchor"], heights=data.get("heights"))
+        site = cls.from_rows(rows, anchor=data["anchor"], heights=data.get("heights"))
+        if "park_import" in data:
+            from rct2.parkimport import site_from_dump
+            metadata = data["park_import"]
+            if not isinstance(metadata, dict) or metadata.get("version") != 1:
+                raise SiteError("Unsupported park import metadata.")
+            imported = site_from_dump(metadata.get("dump"), metadata.get("world_anchor"),
+                                      metadata.get("source_sha256"), metadata.get("game_version"),
+                                      metadata.get("binary_sha256"))
+            if (site.rows, site.anchor, site.heights) != (imported.rows, imported.anchor, imported.heights):
+                raise SiteError("Imported site does not match its preserved map data.")
+            return imported
+        return site
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        out = {
             "version": SITE_VERSION,
             "anchor": list(self.anchor),
             "rows": list(self.rows),
             "heights": [list(r) for r in self.heights],
         }
+        if self.park_import is not None:
+            out["park_import"] = self.park_import
+        return out
 
     def save(self, path: Path) -> None:
         Path(path).write_text(json.dumps(self.to_dict(), indent=2) + "\n", encoding="utf-8")
@@ -122,8 +146,8 @@ class Site:
     def load(cls, path: Path) -> "Site":
         try:
             text = Path(path).read_text(encoding="utf-8")
-        except OSError as exc:
-            raise SiteError(f"The site file could not be read: {exc.strerror or exc}.") from None
+        except (OSError, UnicodeError) as exc:
+            raise SiteError(f"The site file could not be read: {exc}.") from None
         try:
             data = json.loads(text)
         except ValueError:

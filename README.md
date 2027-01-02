@@ -103,6 +103,20 @@ Checking and installing work on macOS only for now, and need OpenRCT2. Everythin
 
 Runs started from the page keep going if you stop the server with Ctrl-C; start it again and they show up where you left them.
 
+### Generate for an existing park (local OpenRCT2)
+
+Import a saved park region as a site before starting a run. The importer uses an isolated, read-only OpenRCT2 process on a temporary copy; it never edits your saved park or installs a plugin in your normal game profile. Initial support is for OpenRCT2 0.5.3 (f503f57) with a configured local game installation.
+
+```bash
+python -m rct2.parkimport my-park.park \
+  --region X0 Y0 X1 Y1 --anchor X Y --output my-site.json
+python evolve_coaster.py --fitness physics --site my-site.json --render --output my-ride.td6
+```
+
+Replace the coordinate placeholders with **map tile coordinates**. Region endpoints are inclusive; choose a clear, owned, flat station anchor inside the region. The site file contains the derived mask, conservative maximum ground-corner heights, map origin, source identity and object metadata. It does not contain the original park or source filepath. If needed, point the importer to your installed game and its local configuration with `--binary` and `--config`. It refuses incomplete or unsupported map data and never overwrites an existing output file.
+
+Pass the site file to the local web UI's Site field or to the CLI. All four rotations are checked; existing paths, scenery, rides, water and unowned land are protected. A site run exports a normal design only when it passes construction, completes the simulated lap and has zero site violations. Other candidates remain diagnostic results, not installable rides. A qualifying result shows the world station tile and game direction; the actual track-design cursor, queue connection, and actual-park game verification are separate checks. The current game check uses its existing flat fixture, not the imported terrain.
+
 ### Use the command line
 
 Generate the hand-authored test circuit:

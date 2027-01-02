@@ -235,7 +235,7 @@ def _fitting_ride(record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         "fits": verdict.get("fits"),
         "segments": fitting.get("segments"),
         "stall_index": fitting.get("stall_index"),
-        "has_file": bool(fitting.get("file")),
+        "has_file": False,  # diagnostic only, including older runs
     }
 
 
@@ -259,7 +259,9 @@ def _warnings(best: Optional[Dict[str, Any]], record: Dict[str, Any]) -> List[st
     """What must be obvious before anyone installs this ride (R15)."""
     out = []
     if record.get("status") == "failed":
-        out.append("No buildable ride was found, so nothing was exported.")
+        out.append("No fitting playable ride was found, so nothing was exported."
+                   if (record.get("request") or {}).get("site")
+                   else "No buildable ride was found, so nothing was exported.")
     if best is None:
         return out
     if not best.get("valid", True):
@@ -405,6 +407,12 @@ def run_detail(run: runrecord.Run, now: Optional[float] = None) -> Dict[str, Any
     result = record.get("result")
     best = _final_result(record) or _best_summary(run)
     directory = runrecord.run_dir(run.id)
+    block = runrecord.site_export_block_reason(run.id, record)
+    if block and best and best.get("site") and record.get("status") != "running":
+        best = dict(best, site=dict(best["site"], place_at=None))
+    warnings = _warnings(best, record)
+    if block and (directory / runrecord.BEST_TD6).is_file():
+        warnings.append(block)
     return {
         "id": run.id,
         "name": runrecord.run_name(record),
@@ -419,9 +427,9 @@ def run_detail(run: runrecord.Run, now: Optional[float] = None) -> Dict[str, Any
         "best": best,
         "headline": _headline(best, record),
         "stats_view": _stats_view(best, record),
-        "warnings": _warnings(best, record),
+        "warnings": warnings,
         "stopped_early": record.get("status") == "stopped",
-        "has_ride": (directory / runrecord.BEST_TD6).is_file(),
+        "has_ride": (directory / runrecord.BEST_TD6).is_file() and block is None,
         "fitting_ride": _fitting_ride(record),
         "improvements": len(run.improvements),
         "checks": record.get("checks") or [],
@@ -860,7 +868,11 @@ class App:
             raise ApiError(409, "This run is still going. Wait for it to finish.")
 
     def start_check(self, run_id: str) -> Response:
-        self._require_finished(runrecord.load_record(run_id))
+        record = runrecord.load_record(run_id)
+        self._require_finished(record)
+        block = runrecord.site_export_block_reason(run_id, record)
+        if block:
+            raise ApiError(409, block)
         if not (runrecord.run_dir(run_id) / runrecord.BEST_TD6).is_file():
             raise ApiError(409, "This run has no exported ride to check.")
         state = openrct2_paths.availability()
@@ -919,6 +931,9 @@ class App:
     def install(self, run_id: str, body: Dict[str, Any]) -> Response:
         run = runrecord.load_run(run_id)
         self._require_finished(run.record)
+        block = runrecord.site_export_block_reason(run_id, run.record)
+        if block:
+            raise ApiError(409, block)
         final = self._final_name(run.record, body.get("name"), body.get("template"))
         warnings = _warnings(run_detail(run)["best"], run.record)
         if warnings and body.get("confirm") is not True:
@@ -940,6 +955,10 @@ class App:
         if not path.is_file():
             raise ApiError(404, "This run has no exported ride.")
         record = runrecord.load_record(run_id)
+        self._require_finished(record)
+        block = runrecord.site_export_block_reason(run_id, record)
+        if block:
+            raise ApiError(409, block)
         try:
             filename = openrct2_paths.sanitize_name(runrecord.run_name(record))
         except openrct2_paths.InvalidName:
@@ -956,7 +975,8 @@ class App:
                 [p["best_fitness"] for p in run.progress], title="Best score by generation",
             )
         else:
-            segments = run.improvements[-1]["segments"] if run.improvements else []
+            segments = (run.record.get("result") or {}).get("track") or (
+                run.improvements[-1]["segments"] if run.improvements else [])
             if (query or {}).get("ride") == "fits":
                 fitting = (run.record.get("result") or {}).get("fitting_ride") or {}
                 segments = fitting.get("track") or segments

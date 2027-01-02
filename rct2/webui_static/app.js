@@ -637,6 +637,15 @@ async function showRun(runId, tabParam) {
   const renderWarnings = () => {
     for (const box of warnings) {
       put(box);
+      const rejected = run.best?.search_best;
+      if (rejected) {
+        const fit = rejected.site;
+        const reasons = fit && !fit.fits
+          ? `${fit.outside} outside, ${fit.blocked} blocked, ${fit.below_ground} below ground.`
+          : "Construction or simulated playability check failed.";
+        add(box, h("p", { class: "small muted" },
+          `Showing the best fitting playable ride. The higher-scoring search candidate was rejected: ${reasons}`));
+      }
       if (run.warnings.length) {
         add(box, banner("warn", h("p", {}, h("strong", {}, "Check this before installing:")),
           h("ul", {}, run.warnings.map((w) => h("li", {}, w)))));
@@ -713,8 +722,8 @@ async function showRun(runId, tabParam) {
       return;
     }
     const sentence = fit.no_playable_ride
-      ? "No playable ride was found, so this is the only ride, and it can not be built as it stands."
-      : "This is the ride that came closest to fitting the site.";
+      ? "No fitting playable ride was found. This is a diagnostic candidate, not a design to install."
+      : "This is another diagnostic candidate from the search.";
     const text = () => h("div", { class: "well" },
       h("h2", {}, fit.label),
       h("p", {}, sentence),

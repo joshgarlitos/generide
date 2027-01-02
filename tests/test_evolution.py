@@ -837,6 +837,16 @@ class TestRideTracker:
         assert tracker.best_fitting.segments == [3]
         assert tracker.best_fitting.playable is False
 
+    def test_best_qualified_survives_higher_scoring_stalled_fit(self):
+        tracker = self._tracker({(1,): 99, (2,): 20, (3,): 50},
+                                fits={(2,), (3,)}, buildable={(1,), (2,), (3,)},
+                                playable={(1,), (2,)})
+        for r in ([1], [3], [2]):
+            tracker.evaluate(r)
+        assert tracker.best_fitting.segments == [3]
+        assert tracker.best_playable.segments == [1]
+        assert tracker.best_qualified.segments == [2]
+
     def test_the_fitting_ride_is_marked_playable_when_it_is(self):
         tracker = self._tracker(
             {(1,): 10.0}, fits={(1,)}, buildable={(1,)}, playable={(1,)},

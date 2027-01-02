@@ -58,12 +58,13 @@ class TrackedRide:
 
 
 class RideTracker:
-    """Wraps a fitness function and remembers two rides besides the best overall.
+    """Wraps a fitness function and retains diagnostic rides and a qualified export.
 
     One is the best ride the game would build and a train could finish; the
     other is the best ride that fits the site, even when its train stalls. A
     tight site can leave no playable ride that fits, and the second one still
-    shows how far the search got.
+    shows how far the search got. The third record requires both, so only it
+    can supply the site's normal export.
 
     It only watches. Every score passes through unchanged, so selection, the
     best overall and every seeded run are exactly what they were without it.
@@ -92,6 +93,7 @@ class RideTracker:
         self._playable = playable
         self.best_playable: Optional[TrackedRide] = None
         self.best_fitting: Optional[TrackedRide] = None
+        self.best_qualified: Optional[TrackedRide] = None
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.fitness_fn, name)
@@ -99,18 +101,23 @@ class RideTracker:
     def evaluate(self, segments: list[int]) -> float:
         score = self.fitness_fn.evaluate(segments)
 
-        # Cheap comparisons first: most evaluations beat neither record.
+        # Independently retain a fitting AND playable ride, even when a
+        # higher-scoring non-fitting or stalled design wins the search.
         beats_playable = self.best_playable is None or score > self.best_playable.fitness
         beats_fitting = self.best_fitting is None or score > self.best_fitting.fitness
+        beats_qualified = self.best_qualified is None or score > self.best_qualified.fitness
         is_playable = None
         if beats_playable:
             is_playable = self._playable(segments)
             if is_playable:
                 self.best_playable = TrackedRide(list(segments), score, True)
-        if beats_fitting and self._fits(segments) and self._buildable(segments):
+        if (beats_fitting or beats_qualified) and self._fits(segments) and self._buildable(segments):
             if is_playable is None:
                 is_playable = self._playable(segments)
-            self.best_fitting = TrackedRide(list(segments), score, is_playable)
+            if beats_fitting:
+                self.best_fitting = TrackedRide(list(segments), score, is_playable)
+            if beats_qualified and is_playable:
+                self.best_qualified = TrackedRide(list(segments), score, True)
         return score
 
 

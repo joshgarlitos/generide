@@ -298,6 +298,41 @@ def site_from_path(path: Optional[str]):
         return None
 
 
+def site_export_block_reason(run_id: str, record=None) -> Optional[str]:
+    """Recheck site-run export eligibility, including older saved runs.
+
+    A stored summary or the mere presence of best.td6 is not proof of fit.
+    No-site behavior is unchanged.
+    """
+    record = load_record(run_id) if record is None else record
+    request = record.get("request") or {}
+    if not request.get("site"):
+        return None
+    if record.get("status") not in {"completed", "stopped"}:
+        return "This site run did not finish with a fitting playable export."
+    site = site_from_path(request["site"])
+    if site is None:
+        return "The saved site is missing or invalid; fit cannot be verified."
+    import struct
+    from rct2 import td6, construction, physics
+    from rct2.site import best_fit
+    try:
+        ride = td6.load(run_dir(run_id) / BEST_TD6)
+        segments = [e.segment_type for e in ride.elements]
+        validation = construction.validate_for_request(segments, site=site)
+        fit = best_fit(site, segments)
+        if not validation.valid or not physics.simulate(
+            segments, lift_indices={i for i, e in enumerate(ride.elements) if e.chain_lift}
+        ).completed or not fit.fits:
+            return (f"No fitting playable export: {fit.outside} outside, {fit.blocked} blocked, "
+                    f"{fit.below_ground} below ground, or construction/playability failure.")
+    except (OSError, ValueError, IndexError, KeyError, struct.error):
+        return "No valid exported TD6 is available to verify against the site."
+    if (record.get("result") or {}).get("exported") is False:
+        return "This run did not produce a fitting playable export."
+    return None
+
+
 def update_record(run_id: str, change) -> Dict[str, Any]:
     """Apply `change(record)` to run.json under the write lock and save it."""
     directory = run_dir(run_id)
@@ -626,6 +661,7 @@ SITE_NOT_CHECKED = ("station flatness", "path connection", "clearance above grou
 
 
 def _site_verdict(site, segments: List[int]) -> Dict[str, Any]:
+    from rct2.geometry import _AXES
     from rct2.site import best_fit
 
     fit = best_fit(site, segments)
@@ -638,6 +674,15 @@ def _site_verdict(site, segments: List[int]) -> Dict[str, Any]:
             "heading": heading,
             "text": f"Place the first station piece on tile {x}, {y}, facing {heading}.",
         }
+        if site.world_anchor is not None:
+            x, y = site.world_anchor
+            dx, dy = _AXES[fit.heading][:2]
+            vector = f"increasing {'x' if dx else 'y'}" if dx > 0 or dy > 0 else f"decreasing {'x' if dx else 'y'}"
+            place_at = {"tile": [x, y], "site_tile": list(site.anchor), "heading": heading,
+                        "game_direction": site.game_direction(fit.heading),
+                        "base_height": site.ground(*site.anchor),
+                        "text": f"First station piece on map tile {x}, {y}, toward {vector}. "
+                                "Track-design cursor placement is not verified."}
     return {
         "fits": fit.fits,
         "heading": heading,
@@ -693,6 +738,8 @@ def ride_summary(
     }
     if site is not None:
         summary["site"] = _site_verdict(site, segments)
+        if not validation.valid or not stats.completed:
+            summary["site"]["place_at"] = None
     return summary
 
 

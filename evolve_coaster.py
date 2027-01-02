@@ -16,7 +16,7 @@ from pathlib import Path
 
 from rct2 import physics, ratings, render, runrecord, settings, td6
 from rct2.construction import default_lift_indices, validate_for_request
-from rct2.evolution import evolve, evolve_parts, site_ride_tracker
+from rct2.evolution import Individual, evolve, evolve_parts, site_ride_tracker
 from rct2.fitness import CoasterRequest, PhysicsFitness, ProxyFitness
 from rct2.generate import (
     BEGIN_STATION,
@@ -536,6 +536,14 @@ def main():
         # The progress callback runs before each generation breeds, so a new
         # best from the final generation's offspring only shows up here.
         log_improvement(stats.generations, best)
+    search_best = best
+    if tracker is not None:
+        # The objective can legitimately prefer an invalid site fit. Export
+        # the best independently qualified candidate, not the objective winner.
+        qualified = tracker.best_qualified
+        if qualified is not None and qualified.segments != best.segments:
+            best = Individual(segments=qualified.segments, fitness=qualified.fitness)
+            print("  Selected highest-scoring fitting playable ride for export.")
     print(f"  Best track length: {len(best.segments)} segments")
     print(f"  Best track valid: {best.is_valid()}")
 
@@ -564,12 +572,22 @@ def main():
         for issue in result.issues:
             print(f"    - {issue.code}: {issue.message}")
 
-    # The best ride that fits the site, when it is a different ride from the
-    # one above (or the one above cannot be built at all).
+    # Construction approval is not site-fit approval. Keep the diagnostic
+    # result in the run record, never in a normal TD6 file.
+    exportable = result.valid
+    if site is not None:
+        from rct2.site import best_fit
+        fit = best_fit(site, best.segments)
+        completed = physics.simulate(best.segments, lift_indices=set(result.lift_indices)).completed
+        exportable = result.valid and completed and fit.fits
+        print(f"  Site fit: {'PASSED' if fit.fits else 'FAILED'} "
+              f"({fit.outside} outside, {fit.blocked} blocked, {fit.below_ground} below ground)")
+        if not completed:
+            print("  Ride is not playable: the simulated train fails to finish.")
+
     fitting = tracker.best_fitting if tracker is not None else None
-    if fitting is not None and result.valid and fitting.segments == best.segments:
+    if fitting is not None and fitting.segments == best.segments:
         fitting = None
-    fits_output = fits_path(args.output) if fitting is not None else None
 
     summary = None
     if run_id is not None:
@@ -577,45 +595,37 @@ def main():
             best.segments, args.max_width, args.max_depth, site=site,
             rating_model=args.rating_model,
         )
-        summary.update(
-            fitness=best.fitness,
-            stopped_early=bool(stop_requested),
-            exported=result.valid,
-        )
+        summary.update(fitness=best.fitness, stopped_early=bool(stop_requested),
+                       exported=exportable)
+        if site is not None:
+            summary["track"] = list(best.segments)
+            if not exportable:
+                summary["site"]["place_at"] = None
+            if search_best.segments != best.segments:
+                summary["search_best"] = dict(
+                    runrecord.ride_summary(search_best.segments, args.max_width, args.max_depth,
+                                           site=site, rating_model=args.rating_model),
+                    track=list(search_best.segments), fitness=search_best.fitness,
+                    exported=False)
         if fitting is not None:
             summary["fitting_ride"] = dict(
-                runrecord.ride_summary(
-                    fitting.segments, args.max_width, args.max_depth, site=site,
-                    rating_model=args.rating_model,
-                ),
-                track=list(fitting.segments),
-                playable=fitting.playable,
-                fitness=fitting.fitness,
-                file=runrecord.FITS_TD6,
+                runrecord.ride_summary(fitting.segments, args.max_width, args.max_depth,
+                                       site=site, rating_model=args.rating_model),
+                track=list(fitting.segments), playable=fitting.playable,
+                fitness=fitting.fitness, exported=False,
             )
 
-    stale_fits = fits_path(args.output)
-    if fitting is None and stale_fits.exists():
-        print(f"\nNote: {stale_fits} is left over from an earlier run and is not this run's result.")
-
-    if fitting is not None:
-        fits_ride = create_ride_from_segments(fitting.segments, template_path)
-        td6.save(fits_ride, fits_output)
-        if run_id is not None:
-            td6.save(fits_ride, runrecord.run_dir(run_id) / runrecord.FITS_TD6)
-        playable_note = (
-            "its train finishes" if fitting.playable else "NOT playable: its train would stall"
-        )
-        print(f"\nBest ride that fits the site ({playable_note}) saved to: {fits_output}")
-        if not result.valid:
-            print("No playable ride was found, only this one that fits.")
-
-    if not result.valid:
+    if not exportable:
         if run_id is not None:
             runrecord.finish_run(
                 run_id, "failed", generations_run=stats.generations, result=summary,
             )
-        print("\nNo construction-valid track was found; nothing was exported.", file=sys.stderr)
+        message = ("No fitting playable ride was found; nothing was exported." if site is not None
+                   else "No construction-valid track was found; nothing was exported.")
+        print("\n" + message, file=sys.stderr)
+        if args.output.exists():
+            print(f"Existing file {args.output} was left unchanged; it is not this run's result.",
+                  file=sys.stderr)
         sys.exit(1)
 
     ride = create_ride_from_segments(best.segments, template_path)
