@@ -37,7 +37,7 @@
         </div>
         <figure class="well hero-ride">
           <img src="featured-ride.svg" alt="Isometric rendering of a 120-piece Mine Train with steep hills, curved track, and crossings.">
-          <figcaption>Featured ride · seed 2, ported rating model. 120 pieces, 17 × 30 tiles. Game excitement: 5.77 in the Dec 30 study. Rendered by generide. <a href="https://github.com/joshgarlitos/generide/tree/main/docs/benchmarks/2026-12-29-part-rating-comparison">Reproduce the design.</a></figcaption>
+          <figcaption>Featured ride · seed 2, ported rating model. 120 pieces, 17 × 30 tiles. The original test buried this ride. Its excitement fell from 5.77 to 5.46 on level ground. Rendered by generide. <a href="https://github.com/joshgarlitos/generide/tree/main/docs/benchmarks/2026-12-29-part-rating-comparison">Reproduce the design.</a></figcaption>
         </figure>
       </div>
     </section>
@@ -60,9 +60,9 @@
       <h2 class="win-caption" id="results">What the experiments show</h2>
       <div class="win-body">
         <div class="well">
-          <p class="eyebrow">December 30, 2026 · Merged research</p>
-          <h3 class="feature-heading">The better model avoids bad rides, rather than winning every time.</h3>
-          <p>A controlled experiment evaluated the same 50 archived coaster layouts in OpenRCT2: 25 selected by a fitted rating model and 25 selected by a model ported from the game. All 50 received verified game ratings. That result led to a second independent experiment with 50 newly generated rides. It confirmed the improvement: 21 versus 4 rides with intensity above 9, and 8 versus 1 with excitement below 2. New physics-scored runs use the ported model by default; the fitted model remains available for reproducing older runs.</p>
+          <p class="eyebrow">December 30, 2026 · Historical results under review</p>
+          <h3 class="feature-heading">How much did the terrain affect the ratings?</h3>
+          <p>We compared 25 Mine Trains selected by each rating model, then tested 50 more rides. The test used the wrong units to level the land. In one replay, all 615 tiles ended up eight times as high as intended. The counts below describe the first test. We need to <a href="https://github.com/joshgarlitos/generide/issues/100">repeat both comparisons</a> before drawing conclusions about which model performs better. The ported model remains the default.</p>
           <div class="comparison" aria-label="Count of rides with poor ratings out of 25 per model">
             <div class="comparison-row">
               <strong>Intensity above 9</strong>
@@ -112,7 +112,7 @@
         </div>
         <div class="well">
           <h3 class="feature-heading">What's next</h3>
-          <p>Improve lateral G-force estimates and keep validating exported designs inside the game. The ported model reduces poor ratings but does not eliminate them.</p>
+          <p>Improve lateral G-force estimates and keep validating exported designs inside the game. Repeat the model comparison on verified terrain.</p>
           <a href="https://github.com/joshgarlitos/generide/issues">See open work</a> ·
           <a href="https://github.com/joshgarlitos/generide/blob/main/docs/devlog.md">Read the engineering log</a>
         </div>

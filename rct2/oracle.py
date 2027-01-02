@@ -317,38 +317,71 @@ registerPlugin({
              BASE_X_TILE >= map.size.x-1 || BASE_Y_TILE >= map.size.y-1) {
             fail('placement_failed:fixture_bounds'); return;
         }
-        var surface = map.getTile(BASE_X_TILE, BASE_Y_TILE).elements.filter(function(e) {
-            return e.type === 'surface';
-        })[0];
+        function surfaceAt(x, y) {
+            var tile = map.getTile(x, y);
+            return tile && tile.elements.filter(function (e) { return e.type === 'surface'; })[0];
+        }
+        var surface = surfaceAt(BASE_X_TILE, BASE_Y_TILE);
         if (!surface) { fail('placement_failed:fixture_no_surface'); return; }
+        // Snapshot both before editing. Terrain actions take height steps,
+        // while trackplace and joint elevations use world Z (8 per step).
+        var groundHeight = surface.baseHeight;
         var groundZ = surface.baseZ;
-        var GROUND_Z = groundZ;
-
-        // Real parks aren't billiard-table flat, and track placement rejects
-        // uneven ground ("Raise or lower land first") even a few tiles from
-        // where height was measured.
-        //
-        // LEVEL_TILES is the set of tiles the track actually covers, plus a
-        // margin, worked out in Python from the same geometry that drives
-        // placement. An earlier version flattened a square of radius
-        // LEVEL_RADIUS instead, which was both too small for a 30-tile ride
-        // (the track ran onto rough ground and was refused) and, once the
-        // radius was raised to cover one, over 6,000 separate game actions,
-        // which took longer than the whole rest of the run.
-        for (var t = 0; t < LEVEL_TILES.length; t++) {
-            context.executeAction('landsetheight', {
-                x: LEVEL_TILES[t][0] * 32, y: LEVEL_TILES[t][1] * 32,
-                height: groundZ, style: 0,
-            }, function () {});
+        if (!Number.isInteger(groundHeight) || groundZ !== groundHeight * 8 || !LEVEL_TILES.length) {
+            fail('placement_failed:fixture_invalid_height'); return;
         }
 
-        var obj = objectManager.load('%(object_id)s');
-        if (!obj) { fail('placement_failed:no_object'); return; }
+        // OpenRCT2 may queue actions. Verify the final footprint after the
+        // last callback, never the old surface immediately after dispatch.
+        var pending = LEVEL_TILES.length;
+        var settled = false;
+        var waitTicks = 0;
+        var watchdog = context.subscribe('interval.tick', function () {
+            if (++waitTicks >= 80) rejectFixture('timeout');
+        });
+        function rejectFixture(reason) {
+            if (settled) return;
+            settled = true;
+            watchdog.dispose();
+            fail('placement_failed:fixture_' + reason);
+        }
+        function level(p) {
+            if (settled) return;
+            context.executeAction('landsetheight', {
+                x: p[0] * 32, y: p[1] * 32, height: groundHeight, style: 0,
+            }, function (r) {
+                if (settled) return;
+                if (!r || r.error !== 0) {
+                    rejectFixture('level_' + p.join('_') + '_error_' + (r && r.error));
+                    return;
+                }
+                if (--pending === 0) verifyTerrain();
+            });
+        }
+        LEVEL_TILES.forEach(level);
 
-        context.executeAction('ridecreate', {
-            rideType: %(ride_type)d, rideObject: obj.index, entranceObject: 0,
-            colour1: 0, colour2: 0, inspectionInterval: 0,
-        }, function (created) {
+        function verifyTerrain() {
+            for (var i = 0; i < LEVEL_TILES.length; i++) {
+                var p = LEVEL_TILES[i];
+                var actual = surfaceAt(p[0], p[1]);
+                if (!actual || actual.baseHeight !== groundHeight ||
+                        actual.baseZ !== groundZ || actual.slope !== 0) {
+                    rejectFixture('readback_' + p.join('_')); return;
+                }
+            }
+            settled = true;
+            watchdog.dispose();
+            console.log('GENERIDE_FIXTURE|tiles=' + LEVEL_TILES.length +
+                        '|baseHeight=' + groundHeight + '|baseZ=' + groundZ);
+            var obj = objectManager.load('%(object_id)s');
+            if (!obj) { fail('placement_failed:no_object'); return; }
+            context.executeAction('ridecreate', {
+                rideType: %(ride_type)d, rideObject: obj.index, entranceObject: 0,
+                colour1: 0, colour2: 0, inspectionInterval: 0,
+            }, onRideCreated);
+        }
+
+        function onRideCreated(created) {
             if (created.error !== 0) { fail('placement_failed:ridecreate'); return; }
             var rideId = created.ride;
             var stationOrigin = { x: BASE_X_TILE * 32, y: BASE_Y_TILE * 32, z: groundZ };
@@ -389,7 +422,7 @@ registerPlugin({
                 // direction still come from the game via nextPosition; only
                 // height is ours.
                 var geo = context.getTrackSegment(trackType);
-                var jointZ = GROUND_Z + JOINT_Z[i];
+                var jointZ = groundZ + JOINT_Z[i];
                 placeAt(jointZ - (geo ? geo.beginZ : 0), false);
 
                 function placeAt(z, isRetry) {
@@ -856,7 +889,7 @@ registerPlugin({
                     }
                 });
             }
-        });
+        }
     },
 });
 """ % {
@@ -1207,6 +1240,8 @@ def score_track(
     result: Optional[OracleResult] = None
     measurements: Optional[RideMeasurements] = None
     actual_trains: Optional[tuple[int, int]] = None
+    fixture_verified = False
+    expected_tiles = len(_tiles_to_level(segments, base_x_tile, base_y_tile, level_radius))
     actual_profile: Optional[tuple[int, int]] = None
     trace_samples: list[TraceSample] = []
     placements: dict[int, tuple[int, int, int, int]] = {}
@@ -1218,6 +1253,14 @@ def score_track(
         for line in process.stdout:
             if "GENERIDE" in line:
                 print(line.rstrip())
+            if "GENERIDE_FIXTURE|" in line:
+                match = re.search(
+                    r"GENERIDE_FIXTURE\|tiles=(\d+)\|baseHeight=(\d+)\|baseZ=(\d+)(?=['\x1b\s]|$)",
+                    line,
+                )
+                if match:
+                    count, height, z = map(int, match.groups())
+                    fixture_verified = count == expected_tiles > 0 and z == height * 8
             if "GENERIDE_ACCESS|" in line:
                 try:
                     check, _ = json.JSONDecoder().raw_decode(line.split("GENERIDE_ACCESS|", 1)[1])
@@ -1291,6 +1334,8 @@ def score_track(
         measurements = None
     if result.status == "rated" and not access_verified:
         result = OracleResult(None, None, None, "placement_failed", "station_access_unverified")
+    if result.status == "rated" and not fixture_verified:
+        result = OracleResult(None, None, None, "placement_failed", "fixture_unverified")
     if result.status != "rated":
         measurements = None
     if result.status == "rated":

@@ -278,6 +278,7 @@ def test_score_track_rejects_unverified_or_wrong_game_profile(
     if trains is not None:
         lines.append(f"GENERIDE_TRAINS|numTrains={trains}|totalCars={total}")
     lines += [
+        'GENERIDE_FIXTURE|tiles=56|baseHeight=16|baseZ=128',
         'GENERIDE_STATIONS|count=1|ids=0',
         'GENERIDE_ACCESS|{"stage":"verified","station":0,"is_exit":false}',
         'GENERIDE_ACCESS|{"stage":"verified","station":0,"is_exit":true}',
